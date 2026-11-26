@@ -13,6 +13,20 @@
           "path": "hand-object-gallery/2026-11-26-55-clips/"
         }
       ]
+    },
+    {
+      "id": "motion-masks",
+      "title": "Motion masks from optical flow",
+      "description": "Can optical flow give one mask per moving rigid part in hand-object video (the MotionBits idea)? Ground-truth study on HOT3D, checkable on the real video.",
+      "data": [
+        {
+          "id": "2026-11-26-gt-flow-hot3d",
+          "label": "Ground-truth flow, 3 HOT3D clips",
+          "date": "2026-11-26",
+          "summary": "Hand segments: not separable by motion. Moving objects with the hand removed: IoU 0.92-1.00 on the real camera.",
+          "path": "motion-masks/2026-11-26-gt-flow-hot3d/"
+        }
+      ]
     }
   ]
 }

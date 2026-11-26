@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Can optical flow give one mask per moving rigid part in hand-object video? Ground-truth study on HOT3D.">
+<title>Motion Masks from Flow</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one reading column (question -> answer -> two findings with their tables and sheets -> what limits it -> next step). */
+:root {
+  --bg: #f6f7f5; --surface: #ffffff; --fg: #17201c; --muted: #5b6862; --line: #dce2de; --accent: #2f6b4f; --good: #1d7a46; --bad: #b0302a;
+  --display: "Space Grotesk", "Helvetica Neue", Arial, sans-serif; --body: "Inter", "Helvetica Neue", Arial, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121715; --surface: #1a211e; --fg: #e3ebe6; --muted: #98a69f; --line: #2b3632; --accent: #73c39b; --good: #6fd39a; --bad: #f08a80; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #121715; --surface: #1a211e; --fg: #e3ebe6; --muted: #98a69f; --line: #2b3632; --accent: #73c39b; --good: #6fd39a; --bad: #f08a80; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font: 15px/1.6 var(--body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 32px 64px; }
+.wrap { max-width: 980px; margin: 0 auto; display: grid; gap: 30px; }
+h1, h2 { font-family: var(--display); font-weight: 600; margin: 0; text-wrap: balance; }
+h1 { font-size: 1.9rem; letter-spacing: -0.01em; } h2 { font-size: 1.25rem; }
+p { margin: 0; max-width: 72ch; } .muted { color: var(--muted); font-size: 0.9rem; }
+section { display: grid; gap: 12px; min-width: 0; }
+.answer { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; display: grid; gap: 10px; }
+.answer ul { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; max-width: 76ch; }
+.table-wrap { overflow-x: auto; min-width: 0; }
+table { border-collapse: collapse; font-size: 0.88rem; font-variant-numeric: tabular-nums; min-width: 560px; }
+th, td { text-align: left; padding: 6px 14px 6px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+thead th { font: 500 0.72rem var(--mono); text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+tbody th { font-weight: 500; font-family: var(--mono); font-size: 0.82rem; }
+td.hi { color: var(--good); font-weight: 600; } td.lo { color: var(--bad); }
+figure { margin: 0; display: grid; gap: 6px; } figure img { width: 100%; max-width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--line); background: #fff; }
+figcaption { font-size: 0.8rem; color: var(--muted); max-width: 90ch; }
+code, .mono { font-family: var(--mono); font-size: 0.82rem; }
+
+:root { box-sizing: border-box; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+*, *::before, *::after { box-sizing: inherit; }
+body { margin: 0; } [hidden] { display: none !important; }
+.home { font: 500 0.85rem var(--body); color: var(--accent); text-decoration: none; justify-self: start; } .home:hover { text-decoration: underline; }
+.vids { display: grid; gap: 18px; }
+video { width: 100%; max-width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--line); background: #000; display: block; }
+.legend { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; font-size: 0.88rem; max-width: 80ch; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="home" href="../../">&larr; All websites</a>
+  <header style="display:grid;gap:10px">
+    <h1>Motion masks from optical flow</h1>
+    <p>Question: following MotionBits (Qian et al., <a href="https://arxiv.org/abs/2603.06846">arXiv 2603.06846</a>), can ground-truth optical
+      flow give one mask per independently moving rigid part in hand-object video? MotionBits fits a small 2D rigid motion (rotation + shift
+      in the image) to every point and its 5 nearest neighbours, links points whose motions agree, and groups them by label propagation and
+      Markov clustering. It runs on predicted flow and assumes a still camera.</p>
+  </header>
+
+  <div class="answer">
+    <h2>Answer</h2>
+    <ul>
+      <li><b>Hand segments: no, even with perfect flow and depth.</b> Finger segments rarely move relative to each other: a joint bends clearly
+        (more than 2&nbsp;mm, well above the fit's own error) in only 25&nbsp;% of 3-frame windows and 52&nbsp;% of 9-frame windows. The clustering returns the whole hand as 1&ndash;3 pieces. Use SAM&nbsp;3 for hands.</li>
+      <li><b>Objects, with the hand removed: yes.</b> With flow plus depth (3D rigid motion), every object that moves in the window is found:
+        object IoU 0.997, 0.98 and 0.88 on three HOT3D clips. Static objects stay out.</li>
+      <li><b>MotionBits' own 2D model is the weak part close up.</b> A rigid palm already misses one 2D rigid motion by 2&nbsp;px per frame
+        (perspective and rotation in depth), so the 2D version splits objects (IoU 0.68&ndash;0.95). The paper's 1&nbsp;% error argument holds
+        for objects metres away, not for hands at 0.3&ndash;0.6&nbsp;m.</li>
+    </ul>
+  </div>
+
+  <section>
+    <h2>Check it on the real video</h2>
+    <p>Same ground truth rendered from the real headset camera, so everything sits on the real frames, and the 3D grouping run in world
+      coordinates (static things then have zero motion, so the moving head camera does not matter). Every frame, 10 frames/s. Panels:</p>
+    <ul class="legend">
+      <li><b>Top left:</b> the ground-truth optical flow as arrows (true length) on the objects that move.</li>
+      <li><b>Top right:</b> the flow check. Frame t+1 is warped back by the flow and compared with frame t on the moving objects: blue
+        where they match, red where they do not. The number is the mean error next to the error with no motion.</li>
+      <li><b>Bottom left:</b> ground truth: each object that moves in this window, one colour per object. Grey outlines: static objects.</li>
+      <li><b>Bottom right:</b> predicted motion groups, filled. A group takes the colour of the object it covers; white would mean it covers
+        none, two groups in one colour would mean an object was split.</li>
+    </ul>
+    <p class="muted">Only the right hand is greyed out (it stands in for the SAM&nbsp;3 hand mask); the left hand is not in the ground-truth
+      render because only the right MANO model is available here.</p>
+    <div class="vids">
+      <figure><video controls muted loop playsinline preload="metadata" poster="videos/h3_bbq2.jpg"><source src="videos/h3_bbq2.mp4" type="video/mp4"></video>
+        <figcaption>h3_bbq2: a cup and a barbecue-sauce bottle, carried and twirled.</figcaption></figure>
+      <figure><video controls muted loop playsinline preload="metadata" poster="videos/h3_mugwhite2.jpg"><source src="videos/h3_mugwhite2.mp4" type="video/mp4"></video>
+        <figcaption>h3_mugwhite2: a moka pot and a mug, moved one after the other.</figcaption></figure>
+      <figure><video controls muted loop playsinline preload="metadata" poster="videos/h3_spoon1.jpg"><source src="videos/h3_spoon1.mp4" type="video/mp4"></video>
+        <figcaption>h3_spoon1: a wooden spoon and a plate.</figcaption></figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>Is the ground truth right?</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Clip</th><th>Rendered mask vs HOT3D's own mask (IoU, median / 10th pct)</th><th>Warp error, GT flow</th><th>No motion</th><th>One shift per object</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">h3_bbq2</th><td>0.94 / 0.90</td><td class="hi">12.9</td><td>32.1</td><td>19.0</td></tr>
+        <tr><th scope="row">h3_mugwhite2</th><td>0.95 / 0.82</td><td class="hi">5.3</td><td>14.6</td><td>8.1</td></tr>
+        <tr><th scope="row">h3_spoon1</th><td>0.56 / 0.30 *</td><td class="hi">10.3</td><td>21.4</td><td>12.4</td></tr>
+      </tbody></table></div>
+    <p class="muted">Warp error: mean absolute RGB difference (0&ndash;255) on moving-object pixels between frame t and frame t+1 warped back.
+      The GT flow cuts it to less than half; what is left is motion blur (the twirled bottle), lighting and image noise.
+      * The spoon is partly behind the left hand (43&nbsp;% hidden), which the render does not have; our render covers 96&nbsp;% of HOT3D's
+      unoccluded spoon mask.</p>
+  </section>
+
+  <section>
+    <h2>Result on the real camera, every frame</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Clip</th><th>Object IoU</th><th>ARI</th><th>Moving objects found</th><th>Static objects reported moving</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">h3_bbq2</th><td class="hi">1.00</td><td>1.00</td><td>all</td><td>0</td></tr>
+        <tr><th scope="row">h3_mugwhite2</th><td>0.95</td><td>0.97</td><td>97 %</td><td>0.24 per frame</td></tr>
+        <tr><th scope="row">h3_spoon1</th><td>0.92</td><td>0.93</td><td>all</td><td>0.01 per frame</td></tr>
+      </tbody></table></div>
+    <p class="muted">3D motion (flow + depth), &sigma; 0.5&nbsp;mm, windows of 1 and 3 frames, 147 frames per clip. The sections below are the
+      earlier study from one fixed camera, which compares the hand and the 2D model.</p>
+  </section>
+
+  <section>
+    <h2>Test setup (fixed camera)</h2>
+    <p>Three HOT3D clips with two moving objects each (<span class="mono">h3_bbq2</span>, <span class="mono">h3_mugwhite2</span>,
+      <span class="mono">h3_spoon1</span>), 150 frames at 15&nbsp;fps. From the dataset's ground truth, the right hand (MANO, each vertex given
+      one of its 16 rigid segments by its skinning weights) and all six objects of each scene are ray-cast from one fixed camera, giving per
+      pixel: the object or hand segment, depth, flow, and the exact surface point, so motion over any number of frames is exact (perfect
+      flow). Ground truth is used for this evaluation only. The left hand is not rendered: only the right MANO model is on this machine.</p>
+    <figure><img src="gt.jpg" alt="Input frame, GT segment labels and GT flow for three frames of h3_mugwhite2" loading="lazy">
+      <figcaption>h3_mugwhite2: input (the camera is held at frame 0's view, so only t=0 matches the photo) | GT labels (16 hand segments,
+        the object) | GT flow (hue = direction, brightness = speed).</figcaption></figure>
+  </section>
+
+  <section>
+    <h2>Hand segments: what motion can and cannot split</h2>
+    <p>For each pair of joined segments: does the neighbour's motion differ from this segment's own best rigid fit by clearly more than that
+      fit's own error? Measured on the exact vertex motion, fraction of (pair, frame) cases.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Motion model</th><th>1 frame</th><th>3 frames</th><th>9 frames</th><th>Own error of a rigid palm, 1 frame</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">2D rigid (MotionBits)</th><td class="lo">7 %</td><td class="lo">7 %</td><td class="lo">6 %</td><td>2.2 px</td></tr>
+        <tr><th scope="row">2D homography</th><td>19 %</td><td>25 %</td><td>32 %</td><td>1.1 px</td></tr>
+        <tr><th scope="row">3D rigid (flow + depth)</th><td>9 %</td><td>25 %</td><td class="hi">52 %</td><td>0.2 mm</td></tr>
+      </tbody></table></div>
+    <p class="muted">Even in 3D, most joints do not bend within a short window (median relative motion 0.4&nbsp;mm per frame), so the segments
+      are physically one rigid body there. The clustering on exact motion recovered about 1 of 9 achievable hand groups.</p>
+    <figure><img src="hand.jpg" alt="GT hand segments next to 2D and 3D clusters for two frames" loading="lazy">
+      <figcaption>h3_mugwhite2, two frames: GT segments | 2D clusters | 3D clusters. The hand comes out as one or two pieces.</figcaption></figure>
+  </section>
+
+  <section>
+    <h2>Objects, with the hand removed</h2>
+    <p>Hand pixels removed (the GT hand mask stands in for SAM&nbsp;3). Every other pixel is grouped; a group counts as moving if its own
+      rigid motion moves its points by more than 3&nbsp;mm (1&nbsp;px in 2D); moving groups with the same rigid motion are joined even when
+      they do not touch; every connected piece of the graph gets a seed. Windows of 1 and 3 frames, every 5th frame.
+      Scored on the objects that move in that window.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Clip</th><th>2D (MotionBits model)</th><th>3D, &sigma; 1.5&nbsp;mm</th><th>3D, &sigma; 0.5&nbsp;mm</th><th>Static objects reported moving (3D, 0.5&nbsp;mm)</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">h3_bbq2: bottle, cup</th><td>0.95</td><td class="hi">1.00</td><td class="hi">1.00</td><td>0</td></tr>
+        <tr><th scope="row">h3_mugwhite2: two mugs</th><td class="lo">0.79</td><td>0.94</td><td class="hi">0.98</td><td>0.10 per frame</td></tr>
+        <tr><th scope="row">h3_spoon1: spoon, plate</th><td class="lo">0.68</td><td>0.85</td><td>0.88</td><td>0</td></tr>
+      </tbody></table></div>
+    <p class="muted">Object IoU, mean over frames. &sigma; is the motion difference treated as noise. With &sigma; 0.5&nbsp;mm every moving
+      object is found in every frame.</p>
+    <figure><img src="objects.jpg" alt="GT objects next to 2D and 3D clusters on three clips" loading="lazy">
+      <figcaption>One frame per clip: all GT objects (left; only moving ones count) | 2D clusters | 3D clusters (grey = judged static).
+        Each moving object is one cluster; the static plate, board and kettle stay grey.</figcaption></figure>
+  </section>
+
+  <section>
+    <h2>What limits it</h2>
+    <ul style="margin:0;padding-left:1.2em;display:grid;gap:6px;max-width:80ch">
+      <li><b>Slow against still.</b> An object moving a few millimetres next to a static one joins it unless &sigma; is below that motion.
+        With real flow and depth, noise sets &sigma;, so slow objects merge with their support (mugwhite2: 0.72 false movers per frame at
+        &sigma; 1.5&nbsp;mm).</li>
+      <li><b>Objects moving together are one group</b> until they move apart (a held spoon over a plate carried by the other hand). This is
+        correct for motion, so masks need tracking over time to stay apart.</li>
+      <li><b>Thin objects</b> (the spoon): a local 3D fit along a thin stick cannot fix rotation about the stick, so the spoon breaks into
+        fragments, some below the minimum size.</li>
+      <li><b>Leakage without seeds.</b> MotionBits' propagation turns a tiny leaked label into a full one after normalising, which pulled
+        static objects into moving ones until weak edges were cut and every graph piece got a seed.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Next step</h2>
+    <p>Same test with predicted inputs on real video: predicted flow, DA3 depth and our solved cameras, moving the static world to zero
+      motion so a head-mounted camera is no problem; SAM&nbsp;3 hand masks; then compare these object masks with the current HOI-DETR / VLM
+      masks on the 50 clips.</p>
+    <p class="muted">Scripts: the session sandbox <span class="mono">motionbits/</span> (export_gt_mesh, export_gt_objects, render_gt_flow,
+      oracle_separability, oracle_se3, motionbits_seg, motionbits_obj, check_gt_real, make_check_video).</p>
+  </section>
+</div>
+
+<p class="muted" style="max-width:980px;margin:24px auto 0">Clips and object models from <a href="https://facebookresearch.github.io/hot3d/">HOT3D</a> (Meta, CC&nbsp;BY-SA&nbsp;4.0); hand model MANO.</p>
+</body>
+</html>

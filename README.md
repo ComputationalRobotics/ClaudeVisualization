@@ -28,3 +28,4 @@ Files must stay under 100 MB each (GitHub's limit), and the whole site under 1 G
 | Website | Data | Path |
 |---|---|---|
 | Hand-object gallery | 55 clips: 50-clip test + 5 project-page clips (2026-11-26) | `hand-object-gallery/2026-11-26-55-clips/` |
+| Motion masks from optical flow | Ground-truth flow, 3 HOT3D clips (2026-11-26) | `motion-masks/2026-11-26-gt-flow-hot3d/` |
