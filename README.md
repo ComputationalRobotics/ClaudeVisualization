@@ -1,0 +1,30 @@
+# Claude Websites
+
+Static result websites of the Computational Robotics group, served by GitHub Pages. The root page (`index.html`) is a menu:
+pick a **website**, then its **data** (one entry per published version or data set), and the page opens.
+
+## Layout
+
+```
+index.html                      the menu (reads sites.json)
+sites.json                      the list of websites and their data entries
+<website>/<data>/index.html     one self-contained page per data entry, with its files beside it (relative paths)
+```
+
+## Adding a website or a data entry
+
+1. Put the page and every file it references in a new folder `<website>/<data>/` (for example `hand-object-gallery/2026-11-26-55-clips/`).
+   Pages made as claude.ai artifacts need a normal document skeleton (`<!doctype html>`, `<head>` with charset and viewport,
+   `<body>`) and the small reset the artifact host adds (`[hidden] { display: none !important }`, `body { margin: 0 }`).
+   Add a link back to the menu (`../../`).
+2. Add the entry to `sites.json`: a new object in `sites` for a new website, or a new item in that website's `data` list
+   (`id`, `label`, `date` as YYYY-MM-DD, optional `summary`, `path` ending in `/`).
+3. Credit any third-party data shown on the page with its licence.
+
+Files must stay under 100 MB each (GitHub's limit), and the whole site under 1 GB (GitHub Pages' limit).
+
+## Current websites
+
+| Website | Data | Path |
+|---|---|---|
+| Hand-object gallery | 55 clips: 50-clip test + 5 project-page clips (2026-11-26) | `hand-object-gallery/2026-11-26-55-clips/` |

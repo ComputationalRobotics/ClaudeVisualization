@@ -1,0 +1,18 @@
+{
+  "sites": [
+    {
+      "id": "hand-object-gallery",
+      "title": "Hand-object gallery",
+      "description": "Hands and every moved rigid object from one RGB video: each clip shows the input with our hands and mesh outlines beside our 3D reconstruction. Failures included.",
+      "data": [
+        {
+          "id": "2026-11-26-55-clips",
+          "label": "55 clips: 50-clip test + 5 project-page clips",
+          "date": "2026-11-26",
+          "summary": "47 succeed, 8 fail. HOT3D 24, EgoDex 20, iPhone 6, XM4D project page 5.",
+          "path": "hand-object-gallery/2026-11-26-55-clips/"
+        }
+      ]
+    }
+  ]
+}
