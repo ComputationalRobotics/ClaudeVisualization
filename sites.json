@@ -23,7 +23,7 @@
           "id": "2026-11-26-gt-flow-hot3d",
           "label": "Ground-truth flow, 3 HOT3D clips",
           "date": "2026-11-26",
-          "summary": "Hand segments: not separable by motion. Moving objects with the hand removed: IoU 0.92-1.00 on the real camera.",
+          "summary": "Hand segments: not separable by motion. Moving objects with the hand removed: IoU 0.92-1.00 with GT depth; without depth, the epipolar test keeps 0.76-0.98, Depth Anything 3 depth drops to 0.52-0.83.",
           "path": "motion-masks/2026-11-26-gt-flow-hot3d/"
         }
       ]

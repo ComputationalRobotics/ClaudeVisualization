@@ -67,8 +67,67 @@ video { width: 100%; max-width: 100%; height: auto; border-radius: 8px; border: 
       <li><b>MotionBits' own 2D model is the weak part close up.</b> A rigid palm already misses one 2D rigid motion by 2&nbsp;px per frame
         (perspective and rotation in depth), so the 2D version splits objects (IoU 0.68&ndash;0.95). The paper's 1&nbsp;% error argument holds
         for objects metres away, not for hands at 0.3&ndash;0.6&nbsp;m.</li>
+      <li><b>Without ground-truth depth: the epipolar test works, Depth Anything&nbsp;3 depth does not.</b> With known camera poses, testing
+        whether each point's flow follows the camera's own motion (no depth at all) keeps object IoU at 0.98, 0.89 and 0.76. Replacing the
+        depth with Depth Anything&nbsp;3 drops it to 0.83, 0.69 and 0.52 and reports 0.6&ndash;2.1 static objects as moving per frame: its depth
+        flickers by about as much as the objects move. Both still use perfect flow.</li>
     </ul>
   </div>
+
+  <section>
+    <h2>Without ground-truth depth: Depth Anything&nbsp;3 or the epipolar test</h2>
+    <p>Two ways to drop the ground-truth depth, both with the real headset camera poses and the same perfect flow, so only the depth
+      differs:</p>
+    <ul class="legend">
+      <li><b>3D + Depth Anything&nbsp;3:</b> the same 3D grouping, with points lifted by Depth Anything&nbsp;3 depth (one metric scale per
+        clip, fitted to the ground truth, which only helps it). &sigma; 5&nbsp;mm; a group moves if its points move more than 10&nbsp;mm.</li>
+      <li><b>Epipolar test, no depth:</b> once the camera motion is known, a static point's flow must end on its epipolar line. Every point
+        gets its own epipolar geometry (an essential matrix fitted to its 20 nearest points); neighbours are linked when their points obey
+        each other's geometry within &sigma; 0.5&nbsp;px. A group is static when its points obey the camera's own epipolar geometry within
+        1&nbsp;px.</li>
+    </ul>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Clip</th><th>3D + GT depth (reference)</th><th>3D + Depth Anything&nbsp;3</th><th>Epipolar, no depth</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">h3_bbq2</th><td class="hi">1.00 &middot; 0</td><td class="lo">0.83 &middot; 0.62</td><td class="hi">0.98 &middot; 0.01</td></tr>
+        <tr><th scope="row">h3_mugwhite2</th><td>0.95 &middot; 0.24</td><td class="lo">0.69 &middot; 1.31</td><td>0.89 &middot; 0.33</td></tr>
+        <tr><th scope="row">h3_spoon1</th><td>0.92 &middot; 0.01</td><td class="lo">0.52 &middot; 2.11</td><td>0.76 &middot; 0.10</td></tr>
+      </tbody></table></div>
+    <p class="muted">Object IoU &middot; static objects reported moving per frame. Every frame (147 per clip), windows of 1 and 3 frames, world
+      coordinates, hand removed. The ground-truth moving set is the same for all three (objects moving more than 3&nbsp;mm in the window).
+      Groups per frame against moving objects to find: 1.95/2.57/1.95 of 1.95 (bbq2), 1.32/3.35/1.31 of 1.36 (mugwhite2), 1.15/4.93/1.23
+      of 1.13 (spoon1): Depth Anything&nbsp;3 splits objects.</p>
+    <div class="vids">
+      <figure><video controls muted loop playsinline preload="metadata" poster="videos/cmp_h3_bbq2.jpg"><source src="videos/cmp_h3_bbq2.mp4" type="video/mp4"></video>
+        <figcaption>h3_bbq2. Top left: ground truth. Top right: 3D with GT depth. Bottom left: 3D with Depth Anything&nbsp;3. Bottom right:
+          epipolar test. Groups are coloured by the object they cover; white = a group on no moving object (a false mover).</figcaption></figure>
+      <figure><video controls muted loop playsinline preload="metadata" poster="videos/cmp_h3_mugwhite2.jpg"><source src="videos/cmp_h3_mugwhite2.mp4" type="video/mp4"></video>
+        <figcaption>h3_mugwhite2: at frame 31 Depth Anything&nbsp;3 misses the moved mug and reports the static Rubik's cube moving; the
+          epipolar test finds both moving objects, with small holes in the pot.</figcaption></figure>
+      <figure><video controls muted loop playsinline preload="metadata" poster="videos/cmp_h3_spoon1.jpg"><source src="videos/cmp_h3_spoon1.mp4" type="video/mp4"></video>
+        <figcaption>h3_spoon1: Depth Anything&nbsp;3 breaks the bowl and the objects under the arm into false movers; the epipolar test
+          finds the spoon (bleeding onto the fruit at its tip) and no false mover.</figcaption></figure>
+    </div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Setting</th><th>h3_bbq2</th><th>h3_mugwhite2</th><th>h3_spoon1</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Depth Anything&nbsp;3, &sigma; 3&nbsp;mm</th><td>0.83 &middot; 0.93</td><td>0.71 &middot; 1.40</td><td>0.47 &middot; 2.53</td></tr>
+        <tr><th scope="row">Depth Anything&nbsp;3, &sigma; 5&nbsp;mm</th><td>0.82 &middot; 0.60</td><td>0.75 &middot; 1.30</td><td>0.52 &middot; 2.17</td></tr>
+        <tr><th scope="row">Depth Anything&nbsp;3, &sigma; 10&nbsp;mm</th><td>0.75 &middot; 0.47</td><td>0.67 &middot; 1.03</td><td>0.51 &middot; 1.80</td></tr>
+        <tr><th scope="row">Epipolar, 20 points, &sigma; 0.5&nbsp;px</th><td class="hi">0.98 &middot; 0.03</td><td>0.90 &middot; 0.27</td><td class="hi">0.77 &middot; 0.10</td></tr>
+        <tr><th scope="row">Epipolar, 40 points, &sigma; 0.5&nbsp;px</th><td class="hi">0.99 &middot; 0.03</td><td class="hi">0.91 &middot; 0.23</td><td>0.65 &middot; 0.07</td></tr>
+        <tr><th scope="row">Epipolar, 80 points, &sigma; 0.5&nbsp;px</th><td>0.97 &middot; 0.03</td><td>0.86 &middot; 0.27</td><td>0.47 &middot; 0.03</td></tr>
+        <tr><th scope="row">Epipolar, 20 points, &sigma; 1&nbsp;px</th><td>0.98 &middot; 0.07</td><td>0.89 &middot; 0.67</td><td>0.67 &middot; 0.27</td></tr>
+      </tbody></table></div>
+    <p class="muted">Settings sweep, every 5th frame: object IoU &middot; static objects reported moving per frame. No Depth Anything&nbsp;3
+      setting works. A larger &sigma; stops some false movers but merges and misses more objects: static objects already appear to move
+      3.5&ndash;4.7&nbsp;mm per frame in its depth, about the motion to be detected. The epipolar test needs small neighbourhoods for the
+      thin spoon and gets worse when &sigma; is loosened to 1&nbsp;px.</p>
+    <p><b>Limits of the epipolar test.</b> The flow here is perfect. An essential matrix fitted to a small, nearly flat patch is poorly
+      determined, so flow noise of 0.5&ndash;1&nbsp;px may hurt it far more than it hurts the 3D fit; that is the next test. A point that
+      slides along its own epipolar line looks static, so motion parallel to the camera's own movement is invisible to it. The camera poses
+      are ground truth here; solved poses add their error to the static test.</p>
+  </section>
 
   <section>
     <h2>Check it on the real video</h2>
@@ -188,11 +247,11 @@ video { width: 100%; max-width: 100%; height: auto; border-radius: 8px; border: 
 
   <section>
     <h2>Next step</h2>
-    <p>Same test with predicted inputs on real video: predicted flow, DA3 depth and our solved cameras, moving the static world to zero
-      motion so a head-mounted camera is no problem; SAM&nbsp;3 hand masks; then compare these object masks with the current HOI-DETR / VLM
-      masks on the 50 clips.</p>
+    <p>Run the epipolar test on predicted flow (adding noise of known size first, then real predicted flow) and with our solved cameras;
+      SAM&nbsp;3 hand masks; then compare these object masks with the current HOI-DETR / VLM masks on the 50 clips.</p>
     <p class="muted">Scripts: the session sandbox <span class="mono">motionbits/</span> (export_gt_mesh, export_gt_objects, render_gt_flow,
-      oracle_separability, oracle_se3, motionbits_seg, motionbits_obj, check_gt_real, make_check_video).</p>
+      oracle_separability, oracle_se3, motionbits_seg, motionbits_obj, check_gt_real, make_check_video, make_compare_video,
+      sweep_depth_epi, sweep_da3_fixed).</p>
   </section>
 </div>
 
