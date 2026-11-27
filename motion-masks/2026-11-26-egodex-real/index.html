@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Motion masks from predicted flow on EgoDex clips where the hand-object pipeline's masks fail.">
+<title>Motion Masks on EgoDex</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one reading column (question -> answer -> two findings with their tables and sheets -> what limits it -> next step). */
+:root {
+  --bg: #f6f7f5; --surface: #ffffff; --fg: #17201c; --muted: #5b6862; --line: #dce2de; --accent: #2f6b4f; --good: #1d7a46; --bad: #b0302a;
+  --display: "Space Grotesk", "Helvetica Neue", Arial, sans-serif; --body: "Inter", "Helvetica Neue", Arial, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121715; --surface: #1a211e; --fg: #e3ebe6; --muted: #98a69f; --line: #2b3632; --accent: #73c39b; --good: #6fd39a; --bad: #f08a80; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #121715; --surface: #1a211e; --fg: #e3ebe6; --muted: #98a69f; --line: #2b3632; --accent: #73c39b; --good: #6fd39a; --bad: #f08a80; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font: 15px/1.6 var(--body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 32px 64px; }
+.wrap { max-width: 980px; margin: 0 auto; display: grid; gap: 30px; }
+h1, h2 { font-family: var(--display); font-weight: 600; margin: 0; text-wrap: balance; }
+h1 { font-size: 1.9rem; letter-spacing: -0.01em; } h2 { font-size: 1.25rem; }
+p { margin: 0; max-width: 72ch; } .muted { color: var(--muted); font-size: 0.9rem; }
+section { display: grid; gap: 12px; min-width: 0; }
+.answer { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; display: grid; gap: 10px; }
+.answer ul { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; max-width: 76ch; }
+.table-wrap { overflow-x: auto; min-width: 0; }
+table { border-collapse: collapse; font-size: 0.88rem; font-variant-numeric: tabular-nums; min-width: 560px; }
+th, td { text-align: left; padding: 6px 14px 6px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+thead th { font: 500 0.72rem var(--mono); text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+tbody th { font-weight: 500; font-family: var(--mono); font-size: 0.82rem; }
+td.hi { color: var(--good); font-weight: 600; } td.lo { color: var(--bad); }
+figure { margin: 0; display: grid; gap: 6px; } figure img { width: 100%; max-width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--line); background: #fff; }
+figcaption { font-size: 0.8rem; color: var(--muted); max-width: 90ch; }
+code, .mono { font-family: var(--mono); font-size: 0.82rem; }
+
+:root { box-sizing: border-box; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+*, *::before, *::after { box-sizing: inherit; }
+body { margin: 0; } [hidden] { display: none !important; }
+.home { font: 500 0.85rem var(--body); color: var(--accent); text-decoration: none; justify-self: start; } .home:hover { text-decoration: underline; }
+.vids { display: grid; gap: 18px; }
+video { width: 100%; max-width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--line); background: #000; display: block; }
+.legend { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; font-size: 0.88rem; max-width: 80ch; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="home" href="../../">&larr; All websites</a>
+  <header style="display:grid;gap:10px">
+    <h1>Motion masks on real EgoDex video</h1>
+    <p>Follow-up to the <a href="../2026-11-26-gt-flow-hot3d/">ground-truth study</a>. Four EgoDex clips where the current hand-object
+      pipeline gets the object masks wrong, run with predicted inputs only and no ground truth anywhere: MegaFlow optical flow, the camera
+      from our static solve, Depth Anything&nbsp;3 depth, and SAM&nbsp;3 masks for hands and arms. Hands and arms are left out; everything
+      else is tested for motion.</p>
+  </header>
+
+  <div class="answer">
+    <h2>Answer</h2>
+    <ul>
+      <li><b>It finds the moving object, including those the current masks miss:</b> the plug in <span class="mono">ed_usb</span> (never
+        masked by the pipeline), the strawberry carried to the plate in <span class="mono">ed_food</span>, the utensil bundle while it is
+        carried in <span class="mono">ed_utensils</span> (the pipeline has no mask before frame 50), and the lock between the hands in
+        <span class="mono">ed_lock</span>. Static objects next to them stay quiet.</li>
+      <li><b>But it gives seeds, not masks.</b> A held object is mostly behind the fingers, so a group covers only its visible, moving part,
+        often a small blob. Once an object is set down it is static and drops out. Turning these seeds into full masks is MotionBits' last
+        step (SAM&nbsp;2 prompted by the motion groups, then tracked through the clip), which is not run here.</li>
+      <li><b>False alarms</b> come from things that really move but are not objects (the wearer's lap, sleeves SAM&nbsp;3 misses), from
+        edges right next to the moving hand, and from textureless walls at the image border.</li>
+    </ul>
+  </div>
+
+  <section>
+    <h2>The four clips</h2>
+    <p>Every frame, 10 frames/s. Panels:</p>
+    <ul class="legend">
+      <li><b>Top left:</b> the current pipeline's object masks (frozen 55-clip run).</li>
+      <li><b>Top right:</b> MegaFlow optical flow to the next frame (colour = direction, saturation = speed).</li>
+      <li><b>Bottom left:</b> how far each point lands from where a static point would land (blue 0, red 4&nbsp;px or more), relative to
+        its surroundings. Red means it moves differently from the static scene.</li>
+      <li><b>Bottom right:</b> motion groups: connected points that move in both a 1-frame and a 3-frame window, one colour per group;
+        a group keeps its colour while the flow carries it from frame to frame.</li>
+    </ul>
+    <div class="vids">
+      <figure><video controls muted loop playsinline preload="metadata" poster="videos/ed_usb.jpg"><source src="videos/ed_usb.mp4" type="video/mp4"></video>
+        <figcaption><b>ed_usb</b>: the pipeline's only mask is the hub (green); the plug the task is about is never masked. The motion groups
+          sit on the plug in the right hand (frames 27&ndash;37 and 53). The group at the right edge around frame 9 is the sleeve.</figcaption></figure>
+      <figure><video controls muted loop playsinline preload="metadata" poster="videos/ed_food.jpg"><source src="videos/ed_food.mp4" type="video/mp4"></video>
+        <figcaption><b>ed_food</b>: the pipeline has no mask on the strawberry carried to the plate. Frame 73: the strawberry is red in the
+          residual and gets a group. The apple shows while it is carried (frames 30&ndash;45). False alarms on the lap at the bottom edge.</figcaption></figure>
+      <figure><video controls muted loop playsinline preload="metadata" poster="videos/ed_utensils.jpg"><source src="videos/ed_utensils.mp4" type="video/mp4"></video>
+        <figcaption><b>ed_utensils</b>: the bundle is a group while it is carried (from frame 28), when the pipeline has no masks; during
+          the slow pick-up at the basket before that, nothing shows. The single utensils placed later show only as small groups at the hand.</figcaption></figure>
+      <figure><video controls muted loop playsinline preload="metadata" poster="videos/ed_lock.jpg"><source src="videos/ed_lock.mp4" type="video/mp4"></video>
+        <figcaption><b>ed_lock</b>: the lock and key between the hands give a small group in about half the frames. Around frame 89, where
+          the pipeline swaps key and lock, there is a single small group between the hands whose colour (identity) changes from frame to
+          frame, so motion does not settle that swap either. False group on the table at frame 11.</figcaption></figure>
+    </div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Clip</th><th>Frames</th><th>Frames with a motion group</th><th>Group ids over the clip</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">ed_usb</th><td>86</td><td>35 %</td><td>13</td></tr>
+        <tr><th scope="row">ed_food</th><td>132</td><td>69 %</td><td>164</td></tr>
+        <tr><th scope="row">ed_utensils</th><td>137</td><td>50 %</td><td>82</td></tr>
+        <tr><th scope="row">ed_lock</th><td>119</td><td>47 %</td><td>29</td></tr>
+      </tbody></table></div>
+    <p class="muted">Many ids per clip means groups flicker: the flow loses them while they are small or hidden. No object ground truth
+      exists for EgoDex, so this page has no accuracy numbers; the videos are the check.</p>
+  </section>
+
+  <section>
+    <h2>What changed from the ground-truth test, and why</h2>
+    <p>The epipolar test that worked on ground truth (each point's flow must stay on the line the camera motion allows) did not survive
+      real inputs. On <span class="mono">ed_food</span> a static point misses that line by only 0.23&nbsp;px on average, but on some frames
+      our camera's error pushes the whole background past the threshold (at frame 110, 97&nbsp;% of the image became one "moving" group),
+      and held objects merged into background clusters. Two changes:</p>
+    <ul class="legend">
+      <li><b>Static test in 2D.</b> Each point is lifted with Depth Anything&nbsp;3 depth and moved with the camera motion, which is
+        re-fitted for every frame pair (robust PnP on the flow, starting from our solve; the static background is the majority). The test
+        is the distance between that and where the flow lands, in pixels, in both directions, so it also sees motion along the epipolar
+        line. Depth error matters only through the head's translation, a few millimetres per frame.</li>
+      <li><b>Local, not absolute.</b> What error remains is smooth and sits in fixed places (textureless walls, surfaces close to the camera,
+        image edges), so each point is compared with the median of its surroundings (about 200&nbsp;px). A point moves if it is more than
+        0.75&nbsp;px off in the 1-frame window and 1.5&nbsp;px in the 3-frame window. Points 8&nbsp;px apart; groups of at least 8 points.</li>
+    </ul>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Camera motion (ed_food)</th><th>1 frame: median</th><th>90th pct</th><th>worst frame</th><th>3 frames: median</th><th>90th pct</th><th>worst frame</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Our static solve</th><td>0.72</td><td>1.61</td><td class="lo">5.51</td><td>1.13</td><td>2.77</td><td class="lo">5.84</td></tr>
+        <tr><th scope="row">Re-fitted per frame pair</th><td class="hi">0.45</td><td>1.10</td><td class="hi">0.73</td><td class="hi">0.69</td><td>2.13</td><td class="hi">1.43</td></tr>
+      </tbody></table></div>
+    <p class="muted">Static residual in pixels on all hand-free points (moving objects are a small share), every 3rd frame. "Worst frame" is
+      the worst frame's median. Changing the focal length by 0.8&ndash;1.25&times; does not lower the floor (1-frame median
+      0.43&ndash;0.51&nbsp;px), so the remaining error is not the focal length.</p>
+  </section>
+
+  <section>
+    <h2>Next step</h2>
+    <p>Turn the motion groups into masks: SAM&nbsp;2 prompted by each group's points (negative points on the SAM&nbsp;3 hand), tracked
+      forward and backward so the object keeps its mask before it is picked up and after it is set down; then compare with the current
+      masks on all 20 EgoDex clips.</p>
+    <p class="muted">Scripts: the session sandbox <span class="mono">motionbits/real/</span> (megaflow_pairs, static_maps,
+      motion_groups_video; motion_masks_real is the epipolar version that failed here).</p>
+  </section>
+</div>
+
+<p class="muted" style="max-width:980px;margin:24px auto 0">Clips from <a href="https://github.com/apple/ml-egodex">EgoDex</a> (Apple, CC&nbsp;BY-NC-ND&nbsp;4.0); flow by <a href="https://github.com/cvg/megaflow">MegaFlow</a>.</p>
+</body>
+</html>
