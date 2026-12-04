@@ -52,7 +52,19 @@ video { width: 100%; display: block; border-radius: 8px; background: #111; }
 .tip { position: absolute; z-index: 5; pointer-events: none; background: var(--surface); border: 1px solid var(--line); border-radius: 6px;
   padding: 7px 10px; font-size: 0.82rem; line-height: 1.45; width: max-content; max-width: 280px; box-shadow: 0 4px 14px rgba(0,0,0,.14); }
 #stage { position: relative; height: min(620px, 72vh); border-radius: 8px; overflow: hidden; background: var(--surface); touch-action: none; }
-#stage canvas { display: block; width: 100% !important; height: 100% !important; }
+#stage canvas { display: block; position: absolute; inset: 0; width: 100% !important; height: 100% !important; }
+#views { display: grid; gap: 8px; }
+#views.eye { grid-template-columns: 1fr 1fr; }
+#views figure, #stageWrap { margin: 0; display: grid; gap: 4px; min-width: 0; align-content: start; }
+#views figcaption { font-size: 0.8rem; color: var(--muted); }
+#eyeVid { width: 100%; aspect-ratio: 1; display: block; border-radius: 8px; background: #111; }
+#views.eye #stage { height: auto; aspect-ratio: 1; }
+#views:not(.eye) #eyeBox, #views:not(.eye) #stageCap { display: none; }
+@media (max-width: 640px) { #views.eye { grid-template-columns: 1fr; } }
+.seg { display: inline-flex; }
+.seg button { border-radius: 0; min-width: 0; }
+.seg button:first-child { border-radius: 6px 0 0 6px; } .seg button:last-child { border-radius: 0 6px 6px 0; border-left: 0; }
+.seg button[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
 #stage .hint { position: absolute; left: 10px; bottom: 8px; font-size: 0.78rem; color: var(--muted); pointer-events: none; }
 .lab { position: absolute; transform: translate(-50%, -50%); font: 600 13px var(--display); color: #fff; background: rgba(0,0,0,.55);
   border-radius: 4px; padding: 0 5px; pointer-events: none; }
@@ -125,21 +137,28 @@ code { font-family: var(--mono); font-size: 0.85em; }
 </section>
 
 <section>
-  <h2>3D: the parts in XM's world</h2>
-  <p class="muted">XM's own camera solve gives the world: its static scene points (coloured from the frames) and the head camera's path, with gravity down. The box mesh is XM-box's 12 parts as cardboard panels (0.45 cm thick) at their poses in each frame, with the tracked points on them. The hands are WiLoR's MANO hand meshes; XM-box does not use them. Each hand is moved onto its hand-mask pixels at MoGe's depth, then slid along its viewing ray to touch XM-box's parts wherever it covers the box in the image. Drag to orbit, scroll or pinch to zoom.</p>
+  <h2>3D: the box and hands in XM's world</h2>
+  <p class="muted">XM's own camera solve gives the world: its static scene points (coloured from the frames) and the head camera's path, with gravity down. The box is XM-box's 12 parts as cardboard panels (0.45 cm thick) at their poses in each frame. Their textures are taken from the video at those poses: each texel is the median of its most head-on views, kept only where at least 3 views agree. Faces seen too rarely, mostly the insides, are plain cardboard. The hands are WiLoR's MANO hand meshes, coloured in each frame from the pixels under them; XM-box does not use them. Each hand is moved onto its hand-mask pixels at MoGe's depth, then slid along its viewing ray to touch XM-box's parts wherever it covers the box in the image.</p>
+  <p class="muted"><b>Head camera</b> renders the 3D scene from XM's camera pose with the video's focal length and the same crop, next to the video, so any difference is an error of the 3D reconstruction. For example, at 17.5 s XM-box tilts the taped box toward the camera: its outline still matches (IoU 0.92), but its walls are nearly edge-on where the video shows the front wall. Hands are drawn where WiLoR and the contact snap put them. <b>Orbit</b> lets you move around it.</p>
   <div class="panel" style="padding:8px">
-    <div id="stage"><span class="hint">drag to orbit · scroll or pinch to zoom · right-drag to pan</span></div>
+    <div class="ctl" style="padding:2px 6px 4px">
+      <span class="seg" role="group" aria-label="View"><button id="vEye" type="button" aria-pressed="true">Head camera, beside the video</button><button id="vOrbit" type="button" aria-pressed="false">Orbit</button></span>
+    </div>
+    <div id="views" class="eye">
+      <figure id="eyeBox"><video id="eyeVid" src="xmbox_crop.mp4" muted playsinline preload="auto"></video><figcaption>video, cropped on the box</figcaption></figure>
+      <div id="stageWrap"><div id="stage"><span class="hint" id="hint"></span></div><figcaption id="stageCap">3D render from the head camera, same crop</figcaption></div>
+    </div>
     <div class="ctl" style="padding:4px 6px">
       <button id="play" type="button">Play</button>
       <input type="range" id="slider" min="182" max="402" value="262" aria-label="Frame">
       <span class="now" id="now"></span>
       <label><input type="checkbox" id="tPts" checked> scene points</label>
       <label><input type="checkbox" id="tHand" checked> hands</label>
-      <label><input type="checkbox" id="tTrk" checked> tracked points</label>
+      <label><input type="checkbox" id="tTrk"> tracked points</label>
       <label><input type="checkbox" id="tCam" checked> camera path</label>
       <label><input type="checkbox" id="tFollow" checked> follow the box</label>
     </div>
-    <div class="legend" style="padding:0 6px 4px"><span><i style="background:var(--c1)"></i>front / back walls</span><span><i style="background:var(--c2)"></i>right / left walls</span><span><i style="background:var(--c3)"></i>flaps</span><span><i class="sq" style="background:#e2a77f"></i>left hand</span><span><i class="sq" style="background:#b97a55"></i>right hand</span><span><i style="background:var(--muted)"></i>head camera path; the short line is its view direction</span></div>
+    <div class="legend" style="padding:0 6px 4px"><span><i class="sq" style="background:#bdae92"></i>box: XM-box's 12 parts, textured from the video (F, R, B, L mark the walls in Orbit)</span><span><i class="sq" style="background:#d6a184"></i>hands: MANO, coloured from the video</span><span><i class="dot" style="background:var(--c1)"></i><i class="dot" style="background:var(--c2)"></i><i class="dot" style="background:var(--c3)"></i>tracked points on the front / back walls, right / left walls, flaps</span><span><i style="background:var(--muted)"></i>head camera path (Orbit)</span></div>
   </div>
 </section>
 
@@ -230,15 +249,18 @@ function drawChart() {
   svg.onmouseleave = () => { tip.hidden = true; cross.setAttribute("visibility", "hidden"); };
 }
 
-// ---------------- 3D viewer
+// ---------------- 3D viewer: orbit, or the head camera (XM's pose, the video's focal length and box crop) beside the video
 const host = document.getElementById("stage"), R3 = new THREE.WebGLRenderer({antialias: true, alpha: true});
 const PR = Math.min(2, devicePixelRatio || 1); R3.setPixelRatio(PR); host.appendChild(R3.domElement);
 const SC = new THREE.Scene(), CAM = new THREE.PerspectiveCamera(42, 1, 0.01, 60), OC = new THREE.OrbitControls(CAM, R3.domElement); OC.enableDamping = true;
-const fit3 = () => { const w = host.clientWidth, h = host.clientHeight; R3.setSize(w, h, false); CAM.aspect = w / Math.max(1, h); CAM.updateProjectionMatrix(); };
+const views = document.getElementById("views"), vid = document.getElementById("eyeVid"), hint = document.getElementById("hint");
+let EYE = true, V = null, orbitPos = null, orbitTarget = null;
+const fit3 = () => { const w = host.clientWidth, h = host.clientHeight; R3.setSize(w, h, false); CAM.aspect = EYE ? 1 : w / Math.max(1, h); CAM.updateProjectionMatrix(); };
 new ResizeObserver(fit3).observe(host); fit3();
 const col = v => new THREE.Color(css(v) || "#888");
-const G = {}; let cur = 262, playing = false, last = 0, HQ = null, HS = null; const TCK = 0.0045;   // cardboard thickness (m)
-SC.add(new THREE.HemisphereLight(0xffffff, 0x8f8578, 0.75)); SC.add(CAM); const head = new THREE.DirectionalLight(0xffffff, 0.55); head.position.set(0.3, 0.6, 0.2); CAM.add(head);
+const G = {}; let cur = 262, playing = false, last = 0, HQ = null, HS = null, HC = null; const TCK = 0.0045;   // cardboard thickness (m)
+SC.add(new THREE.HemisphereLight(0xffffff, 0xffffff, 0.72)); SC.add(CAM);
+const head = new THREE.DirectionalLight(0xffffff, 0.32); head.position.set(0.2, 0.4, 0); head.target.position.set(0, 0, -1); CAM.add(head); CAM.add(head.target);
 const groupOf = p => p.includes("-") ? "--c3" : (p === "front" || p === "back") ? "--c1" : "--c2";
 function build() {
   const P = new THREE.BufferGeometry(); P.setAttribute("position", new THREE.Float32BufferAttribute(D.pts, 3));
@@ -248,72 +270,96 @@ function build() {
   G.path = new THREE.Line(cg, new THREE.LineBasicMaterial({color: col("--muted")})); G.path.userData.v = "--muted"; SC.add(G.path);
   G.view = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), new THREE.LineBasicMaterial({color: col("--fg")})); G.view.userData.v = "--fg"; SC.add(G.view);
   G.camDot = new THREE.Points(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3()]), new THREE.PointsMaterial({color: col("--fg"), size: 8 * PR, sizeAttenuation: false})); G.camDot.userData.v = "--fg"; SC.add(G.camDot);
-  G.parts = D.parts.map((p, i) => {                                   // part frame: x along the hinge, y away from it, z = outside; panel 0..w x 0..h x -t..0
-    const v = groupOf(p), w = D.size[i][0] / 100, h = D.size[i][1] / 100, geo = new THREE.BoxGeometry(w, h, TCK); geo.translate(w / 2, h / 2, -TCK / 2);
-    const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({color: col(v)})); mesh.userData.v = v; mesh.matrixAutoUpdate = false;
-    mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({color: 0x1d1d1b, transparent: true, opacity: 0.5}))); SC.add(mesh);
+  const TL = new THREE.TextureLoader(), aniso = R3.capabilities.getMaxAnisotropy(), rim = new THREE.MeshLambertMaterial({color: 0xbdae92});
+  const tex = name => { const t = TL.load(`tex/${name}.jpg`); t.anisotropy = aniso; return new THREE.MeshLambertMaterial({map: t}); };
+  G.parts = D.parts.map((p, i) => {      // part frame: x along the hinge, y away from it, z = outside; panel 0..w x 0..h x -t..0; faces +z = outside, -z = inside texture
+    const w = D.size[i][0] / 100, h = D.size[i][1] / 100, geo = new THREE.BoxGeometry(w, h, TCK); geo.translate(w / 2, h / 2, -TCK / 2);
+    const mesh = new THREE.Mesh(geo, [rim, rim, rim, rim, tex(p + "_out"), tex(p + "_in")]); mesh.matrixAutoUpdate = false;
+    mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({color: 0x3a3226, transparent: true, opacity: 0.35}))); SC.add(mesh);
     let lab = null; if (!p.includes("-")) { lab = document.createElement("div"); lab.className = "lab"; lab.textContent = p[0].toUpperCase(); host.appendChild(lab); }
     return {mesh, lab, w, h};
   });
-  G.hands = [0xe2a77f, 0xb97a55].map(c => {                           // left, right MANO meshes; vertices per frame
-    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(778 * 3), 3));
-    const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({color: c, side: THREE.DoubleSide})); m.visible = false; m.frustumCulled = false; SC.add(m); return m; });
+  G.hands = [0, 1].map(() => {                                          // left, right MANO meshes; vertices and colours per frame
+    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(778 * 3), 3)); g.setAttribute("color", new THREE.BufferAttribute(new Float32Array(778 * 3), 3));
+    const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({vertexColors: true, side: THREE.DoubleSide})); m.visible = false; m.frustumCulled = false; SC.add(m); return m; });
   const maxV = Math.max(...D.vis.map(v => v.length)); const tg = new THREE.BufferGeometry();
   tg.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(3 * maxV), 3)); tg.setAttribute("color", new THREE.Float32BufferAttribute(new Float32Array(3 * maxV), 3));
-  G.trk = new THREE.Points(tg, new THREE.PointsMaterial({size: 4.5 * PR, sizeAttenuation: false, vertexColors: true})); SC.add(G.trk);
+  G.trk = new THREE.Points(tg, new THREE.PointsMaterial({size: 4.5 * PR, sizeAttenuation: false, vertexColors: true})); G.trk.visible = document.getElementById("tTrk").checked; SC.add(G.trk);
   const j = cur - D.t0, c = boxCentre(j), cp = new THREE.Vector3(...D.cam[j]);
-  OC.target.copy(c); CAM.position.copy(cp.clone().sub(c).multiplyScalar(1.15).add(c).add(new THREE.Vector3(0, 0.25, 0))); OC.update();
+  orbitTarget = c.clone(); orbitPos = cp.clone().sub(c).multiplyScalar(1.15).add(c).add(new THREE.Vector3(0, 0.25, 0));
+  OC.target.copy(orbitTarget); CAM.position.copy(orbitPos); OC.update();
 }
 const xf = (j, i, X, Y) => { const q = D.pose[j][i]; return new THREE.Vector3(q[0] * X + q[1] * Y + q[9], q[3] * X + q[4] * Y + q[10], q[6] * X + q[7] * Y + q[11]); };
 const boxCentre = j => { const c = new THREE.Vector3(); for (let i = 0; i < 4; i++) c.add(xf(j, i, D.size[i][0] / 200, D.size[i][1] / 200)); return c.multiplyScalar(0.25); };
+function eyeCamera(j) {                                                 // XM's camera: columns of camR = camera x (right), y (down), z (forward)
+  const R = V.camR[j], [x0, y0, w] = V.crop[j];
+  CAM.position.set(...D.cam[j]); CAM.quaternion.setFromRotationMatrix(new THREE.Matrix4().set(R[0], -R[1], -R[2], 0, R[3], -R[4], -R[5], 0, R[6], -R[7], -R[8], 0, 0, 0, 0, 1));
+  CAM.aspect = 1; CAM.fov = 2 * Math.atan(V.S / 2 / V.f) * 180 / Math.PI; CAM.setViewOffset(V.S, V.S, x0, y0, w, w);
+  if (vid.readyState >= 1) vid.currentTime = (j + 0.5) / 15;
+}
 function setFrame(t) {
   cur = t; const j = t - D.t0; document.getElementById("slider").value = t;
   const w = D.win.filter(q => q.a <= t && t <= q.b).pop(), ph = D.phases.find(p => p[0] <= t && t <= p[1])[2];
   document.getElementById("now").textContent = `${sec(t)} s · ${ph} · IoU ${D.iou[j].toFixed(2)} · ${w.cert ? "certified" : "not tight"}`;
   G.parts.forEach((P, i) => {
     const q = D.pose[j][i]; P.mesh.matrix.set(q[0], q[1], q[2], q[9], q[3], q[4], q[5], q[10], q[6], q[7], q[8], q[11], 0, 0, 0, 1); P.mesh.matrixWorldNeedsUpdate = true;
-    if (P.lab) { const q = D.pose[j][i], nrm = new THREE.Vector3(q[2], q[5], q[8]); P.nrm = nrm.clone(); P.centre = xf(j, i, P.w / 2, P.h / 2).add(nrm.multiplyScalar(0.01)); }
+    if (P.lab) { const nrm = new THREE.Vector3(q[2], q[5], q[8]); P.nrm = nrm.clone(); P.centre = xf(j, i, P.w / 2, P.h / 2).add(nrm.multiplyScalar(0.01)); }
   });
-  const vis = D.vis[j], pa = G.trk.geometry.attributes.position, ca = G.trk.geometry.attributes.color;
-  const cam0 = new THREE.Vector3(...D.cam[j]);
+  const vis = D.vis[j], pa = G.trk.geometry.attributes.position, ca = G.trk.geometry.attributes.color, cam0 = new THREE.Vector3(...D.cam[j]);
   vis.forEach((k, n) => { const i = D.trk_part[k], q = D.pose[j][i], nz = new THREE.Vector3(q[2], q[5], q[8]), v = xf(j, i, D.trk_Y[3 * k] / 100, D.trk_Y[3 * k + 1] / 100), c = col(groupOf(D.parts[i]));
     v.add(nz.multiplyScalar(nz.dot(cam0.clone().sub(v)) > 0 ? 0.002 : -TCK - 0.002)); pa.setXYZ(n, v.x, v.y, v.z); ca.setXYZ(n, c.r, c.g, c.b); });
-  setHands(j);
   G.trk.geometry.setDrawRange(0, vis.length); pa.needsUpdate = ca.needsUpdate = true; G.trk.geometry.computeBoundingSphere();
+  setHands(j);
   const cp = new THREE.Vector3(...D.cam[j]), ax = new THREE.Vector3(...D.axis[j]), va = G.view.geometry.attributes.position;
   va.setXYZ(0, cp.x, cp.y, cp.z); const e = cp.clone().add(ax.multiplyScalar(0.12)); va.setXYZ(1, e.x, e.y, e.z); va.needsUpdate = true; G.camDot.position.copy(cp);
-  if (document.getElementById("tFollow").checked) { const c = boxCentre(j), d = c.clone().sub(OC.target); OC.target.add(d); CAM.position.add(d); }
+  if (document.getElementById("tFollow").checked) { const c = boxCentre(j), d = c.clone().sub(orbitTarget); orbitTarget.add(d); orbitPos.add(d); if (!EYE) { OC.target.add(d); CAM.position.add(d); } }
+  if (EYE && V) eyeCamera(j);
 }
 function setHands(j) {
   G.hands.forEach((m, s) => {
     const off = (j * 2 + s) * 778 * 3; if (!HQ || HQ[off] === -32768) { m.visible = false; return; }
-    const a = m.geometry.attributes.position.array; for (let k = 0; k < 778 * 3; k++) a[k] = HQ[off + k] * HS;
-    m.geometry.attributes.position.needsUpdate = true; m.geometry.computeVertexNormals(); m.visible = document.getElementById("tHand").checked; });
+    const a = m.geometry.attributes.position.array, c = m.geometry.attributes.color.array;
+    for (let k = 0; k < 778 * 3; k++) { a[k] = HQ[off + k] * HS; c[k] = HC[off + k] / 255; }
+    m.geometry.attributes.position.needsUpdate = m.geometry.attributes.color.needsUpdate = true; m.geometry.computeVertexNormals(); m.visible = document.getElementById("tHand").checked; });
 }
 function labels() {
   const r = host.getBoundingClientRect();
-  G.parts.forEach(P => { if (!P.lab || !P.centre) return; const v = P.centre.clone().project(CAM);
+  G.parts.forEach(P => { if (!P.lab || !P.centre) return; if (EYE) { P.lab.hidden = true; return; } const v = P.centre.clone().project(CAM);
     const ok = v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1; P.lab.hidden = !ok; P.lab.style.opacity = P.nrm.dot(CAM.position.clone().sub(P.centre)) > 0 ? 1 : 0.45; if (ok) { P.lab.style.left = `${(v.x + 1) / 2 * r.width}px`; P.lab.style.top = `${(1 - v.y) / 2 * r.height}px`; } });
 }
-function recolour() { if (!G.parts) return; SC.traverse(o => { const v = o.userData && o.userData.v || (o.material && o.material.userData && o.material.userData.v); if (v && o.material) o.material.color = col(v); }); setFrame(cur); drawChart(); }
+function setMode(eye) {
+  if (eye && !EYE) { orbitPos = CAM.position.clone(); orbitTarget = OC.target.clone(); }
+  EYE = eye; views.classList.toggle("eye", eye); OC.enabled = !eye;
+  document.getElementById("vEye").setAttribute("aria-pressed", eye); document.getElementById("vOrbit").setAttribute("aria-pressed", !eye);
+  hint.textContent = eye ? "the head camera's view; Orbit to move around" : "drag to orbit · scroll or pinch to zoom · right-drag to pan";
+  const showCam = !eye && document.getElementById("tCam").checked;
+  if (G.path) { G.path.visible = G.view.visible = G.camDot.visible = showCam; G.pts.material.size = (eye ? 4 : 2) * PR; }
+  if (!eye) { CAM.clearViewOffset(); CAM.fov = 42; CAM.position.copy(orbitPos); OC.target.copy(orbitTarget); OC.update(); }
+  fit3(); if (D) setFrame(cur);
+}
+function recolour() { if (!G.parts) return; SC.traverse(o => { const v = o.userData && o.userData.v; if (v && o.material) o.material.color = col(v); }); setFrame(cur); drawChart(); }
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", recolour);
 new MutationObserver(recolour).observe(document.documentElement, {attributes: true, attributeFilter: ["data-theme"]});
+document.getElementById("vEye").addEventListener("click", () => setMode(true));
+document.getElementById("vOrbit").addEventListener("click", () => setMode(false));
 document.getElementById("slider").addEventListener("input", e => { playing = false; document.getElementById("play").textContent = "Play"; setFrame(+e.target.value); });
 document.getElementById("play").addEventListener("click", e => { playing = !playing; e.target.textContent = playing ? "Pause" : "Play"; if (playing && cur >= 402) setFrame(182); });
 document.getElementById("tPts").addEventListener("change", e => { G.pts.visible = e.target.checked; });
 document.getElementById("tHand").addEventListener("change", () => setHands(cur - D.t0));
 document.getElementById("tTrk").addEventListener("change", e => { G.trk.visible = e.target.checked; });
-document.getElementById("tCam").addEventListener("change", e => { G.path.visible = G.view.visible = G.camDot.visible = e.target.checked; });
+document.getElementById("tCam").addEventListener("change", e => { G.path.visible = G.view.visible = G.camDot.visible = e.target.checked && !EYE; });
+vid.addEventListener("loadedmetadata", () => { if (EYE && D) vid.currentTime = (cur - D.t0 + 0.5) / 15; });
 (function loop(ts) {
   if (D && playing && ts - last > 1000 / 15) { last = ts; setFrame(cur >= 402 ? 182 : cur + 1); }
-  OC.update(); R3.render(SC, CAM); if (G.parts) labels(); requestAnimationFrame(loop);
+  if (!EYE) OC.update(); R3.render(SC, CAM); if (G.parts) labels(); requestAnimationFrame(loop);
 })(0);
-fetch("xmbox_site.json").then(r => r.json()).then(j => {
-  D = j; D.iou_rigid = D.iou_rigid.concat(Array(D.iou.length - D.iou_rigid.length).fill(null));
-  build(); setFrame(cur); drawChart();
-  fetch("hands_xm.json").then(r => r.json()).then(H => {                // base64 of int16 little-endian, metres = value * step
-    const bin = atob(H.b64), u8 = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) u8[k] = bin.charCodeAt(k);
-    G.hands.forEach(m => m.geometry.setIndex(H.faces)); HS = H.step; HQ = new Int16Array(u8.buffer); setFrame(cur); });
+const b64 = s => { const bin = atob(s), u8 = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) u8[k] = bin.charCodeAt(k); return u8; };
+Promise.all([fetch("xmbox_site.json").then(r => r.json()), fetch("view.json").then(r => r.json())]).then(([j, v]) => {
+  D = j; V = v; D.iou_rigid = D.iou_rigid.concat(Array(D.iou.length - D.iou_rigid.length).fill(null));
+  build(); setMode(true); drawChart();
+  fetch("hands_xm.json").then(r => r.json()).then(H => {                // int16 positions (metres = value * step) and uint8 colours, base64
+    G.hands[0].geometry.setIndex(H.faces_left); G.hands[1].geometry.setIndex(H.faces);
+    HS = H.step; HQ = new Int16Array(b64(H.b64).buffer); HC = b64(H.rgb_b64); setFrame(cur); });
 });
 let rt = 0; new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(drawChart, 120); }).observe(document.getElementById("iouFig"));
 })();
