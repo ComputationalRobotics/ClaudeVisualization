@@ -126,7 +126,7 @@ code { font-family: var(--mono); font-size: 0.85em; }
 
 <section>
   <h2>3D: the parts in XM's world</h2>
-  <p class="muted">XM's own camera solve gives the world: its static scene points (coloured from the frames) and the head camera's path, with gravity down. The box's 12 parts are drawn at XM-box's poses in each frame, with the tracked points on them. Drag to orbit, scroll or pinch to zoom.</p>
+  <p class="muted">XM's own camera solve gives the world: its static scene points (coloured from the frames) and the head camera's path, with gravity down. The box mesh is XM-box's 12 parts as cardboard panels (0.45 cm thick) at their poses in each frame, with the tracked points on them. The hands are WiLoR's MANO hand meshes; XM-box does not use them. Each hand is moved onto its hand-mask pixels at MoGe's depth, then slid along its viewing ray to touch XM-box's parts wherever it covers the box in the image. Drag to orbit, scroll or pinch to zoom.</p>
   <div class="panel" style="padding:8px">
     <div id="stage"><span class="hint">drag to orbit · scroll or pinch to zoom · right-drag to pan</span></div>
     <div class="ctl" style="padding:4px 6px">
@@ -134,11 +134,12 @@ code { font-family: var(--mono); font-size: 0.85em; }
       <input type="range" id="slider" min="182" max="402" value="262" aria-label="Frame">
       <span class="now" id="now"></span>
       <label><input type="checkbox" id="tPts" checked> scene points</label>
+      <label><input type="checkbox" id="tHand" checked> hands</label>
       <label><input type="checkbox" id="tTrk" checked> tracked points</label>
       <label><input type="checkbox" id="tCam" checked> camera path</label>
       <label><input type="checkbox" id="tFollow" checked> follow the box</label>
     </div>
-    <div class="legend" style="padding:0 6px 4px"><span><i style="background:var(--c1)"></i>front / back walls</span><span><i style="background:var(--c2)"></i>right / left walls</span><span><i style="background:var(--c3)"></i>flaps</span><span><i style="background:var(--muted)"></i>head camera path; the short line is its view direction</span></div>
+    <div class="legend" style="padding:0 6px 4px"><span><i style="background:var(--c1)"></i>front / back walls</span><span><i style="background:var(--c2)"></i>right / left walls</span><span><i style="background:var(--c3)"></i>flaps</span><span><i class="sq" style="background:#e2a77f"></i>left hand</span><span><i class="sq" style="background:#b97a55"></i>right hand</span><span><i style="background:var(--muted)"></i>head camera path; the short line is its view direction</span></div>
   </div>
 </section>
 
@@ -179,13 +180,14 @@ code { font-family: var(--mono); font-size: 0.85em; }
     <li><b>Tuned on this clip.</b> The weights were chosen on this clip by outline IoU; there is no ground truth for the box's 3D pose.</li>
     <li><b>Sensitive to the window settings.</b> With windows of 8 to 12 frames or 8 rounds, pass 2 gives mean IoU 0.897 to 0.917, but the lid-open phase varies between 0.851 and 0.919 and flattening between 0.821 and 0.902.</li>
     <li><b>The certificate is per solve.</b> It holds for that round's matches and weights; the alternation around it is local.</li>
+    <li><b>The hands in the 3D view are placed after XM-box.</b> They do not change the box. A hand that covers the box in the image is assumed to touch it: the slide along the viewing ray is 5 cm (median), and 20 of 335 such hand-frames reach the 12 cm limit.</li>
     <li><b>One clip</b> of one box.</li>
   </ul>
 </section>
 
 <section>
   <h2>Inputs and credits</h2>
-  <p class="muted">Head-mounted fisheye video at 15 fps, rectified to a 110° pinhole view (1008 px). Frames are shown only as crops around the box. Box masks: SAM 2. Hand masks: SAM 3. Wall planes: MoGe-2. Depth for the rigid start: Depth Anything 3. Point tracks, camera solve and rigid-object solve: XM. 3D view: three.js.</p>
+  <p class="muted">Head-mounted fisheye video at 15 fps, rectified to a 110° pinhole view (1008 px). Frames are shown only as crops around the box. Box masks: SAM 2. Hand masks: SAM 3. Wall planes: MoGe-2. Depth for the rigid start: Depth Anything 3. Hand meshes: WiLoR (MANO hand model), placed with MoGe-2 depth. Point tracks, camera solve and rigid-object solve: XM. 3D view: three.js.</p>
 </section>
 </div>
 
@@ -235,7 +237,8 @@ const SC = new THREE.Scene(), CAM = new THREE.PerspectiveCamera(42, 1, 0.01, 60)
 const fit3 = () => { const w = host.clientWidth, h = host.clientHeight; R3.setSize(w, h, false); CAM.aspect = w / Math.max(1, h); CAM.updateProjectionMatrix(); };
 new ResizeObserver(fit3).observe(host); fit3();
 const col = v => new THREE.Color(css(v) || "#888");
-const G = {}; let cur = 262, playing = false, last = 0;
+const G = {}; let cur = 262, playing = false, last = 0, HQ = null, HS = null; const TCK = 0.0045;   // cardboard thickness (m)
+SC.add(new THREE.HemisphereLight(0xffffff, 0x8f8578, 0.75)); SC.add(CAM); const head = new THREE.DirectionalLight(0xffffff, 0.55); head.position.set(0.3, 0.6, 0.2); CAM.add(head);
 const groupOf = p => p.includes("-") ? "--c3" : (p === "front" || p === "back") ? "--c1" : "--c2";
 function build() {
   const P = new THREE.BufferGeometry(); P.setAttribute("position", new THREE.Float32BufferAttribute(D.pts, 3));
@@ -245,14 +248,16 @@ function build() {
   G.path = new THREE.Line(cg, new THREE.LineBasicMaterial({color: col("--muted")})); G.path.userData.v = "--muted"; SC.add(G.path);
   G.view = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), new THREE.LineBasicMaterial({color: col("--fg")})); G.view.userData.v = "--fg"; SC.add(G.view);
   G.camDot = new THREE.Points(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3()]), new THREE.PointsMaterial({color: col("--fg"), size: 8 * PR, sizeAttenuation: false})); G.camDot.userData.v = "--fg"; SC.add(G.camDot);
-  G.parts = D.parts.map((p, i) => {
-    const v = groupOf(p), g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(12), 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
-    const face = new THREE.Mesh(g, new THREE.MeshBasicMaterial({color: col(v), transparent: true, opacity: p.includes("-") ? 0.22 : 0.45, side: THREE.DoubleSide, depthWrite: false}));
-    const eg = new THREE.BufferGeometry(); eg.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(15), 3));
-    const edge = new THREE.Line(eg, new THREE.LineBasicMaterial({color: col(v)})); face.userData.v = v; edge.userData.v = v; SC.add(face); SC.add(edge);
+  G.parts = D.parts.map((p, i) => {                                   // part frame: x along the hinge, y away from it, z = outside; panel 0..w x 0..h x -t..0
+    const v = groupOf(p), w = D.size[i][0] / 100, h = D.size[i][1] / 100, geo = new THREE.BoxGeometry(w, h, TCK); geo.translate(w / 2, h / 2, -TCK / 2);
+    const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({color: col(v)})); mesh.userData.v = v; mesh.matrixAutoUpdate = false;
+    mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({color: 0x1d1d1b, transparent: true, opacity: 0.5}))); SC.add(mesh);
     let lab = null; if (!p.includes("-")) { lab = document.createElement("div"); lab.className = "lab"; lab.textContent = p[0].toUpperCase(); host.appendChild(lab); }
-    return {face, edge, lab, w: D.size[i][0] / 100, h: D.size[i][1] / 100};
+    return {mesh, lab, w, h};
   });
+  G.hands = [0xe2a77f, 0xb97a55].map(c => {                           // left, right MANO meshes; vertices per frame
+    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(778 * 3), 3));
+    const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({color: c, side: THREE.DoubleSide})); m.visible = false; m.frustumCulled = false; SC.add(m); return m; });
   const maxV = Math.max(...D.vis.map(v => v.length)); const tg = new THREE.BufferGeometry();
   tg.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(3 * maxV), 3)); tg.setAttribute("color", new THREE.Float32BufferAttribute(new Float32Array(3 * maxV), 3));
   G.trk = new THREE.Points(tg, new THREE.PointsMaterial({size: 4.5 * PR, sizeAttenuation: false, vertexColors: true})); SC.add(G.trk);
@@ -266,17 +271,24 @@ function setFrame(t) {
   const w = D.win.filter(q => q.a <= t && t <= q.b).pop(), ph = D.phases.find(p => p[0] <= t && t <= p[1])[2];
   document.getElementById("now").textContent = `${sec(t)} s · ${ph} · IoU ${D.iou[j].toFixed(2)} · ${w.cert ? "certified" : "not tight"}`;
   G.parts.forEach((P, i) => {
-    const C = [xf(j, i, 0, 0), xf(j, i, P.w, 0), xf(j, i, P.w, P.h), xf(j, i, 0, P.h)], fa = P.face.geometry.attributes.position, ea = P.edge.geometry.attributes.position;
-    C.forEach((v, k) => fa.setXYZ(k, v.x, v.y, v.z)); [0, 1, 2, 3, 0].forEach((k, n) => ea.setXYZ(n, C[k].x, C[k].y, C[k].z));
-    fa.needsUpdate = ea.needsUpdate = true; P.face.geometry.computeBoundingSphere(); P.edge.geometry.computeBoundingSphere();
+    const q = D.pose[j][i]; P.mesh.matrix.set(q[0], q[1], q[2], q[9], q[3], q[4], q[5], q[10], q[6], q[7], q[8], q[11], 0, 0, 0, 1); P.mesh.matrixWorldNeedsUpdate = true;
     if (P.lab) { const q = D.pose[j][i], nrm = new THREE.Vector3(q[2], q[5], q[8]); P.nrm = nrm.clone(); P.centre = xf(j, i, P.w / 2, P.h / 2).add(nrm.multiplyScalar(0.01)); }
   });
   const vis = D.vis[j], pa = G.trk.geometry.attributes.position, ca = G.trk.geometry.attributes.color;
-  vis.forEach((k, n) => { const i = D.trk_part[k], v = xf(j, i, D.trk_Y[3 * k] / 100, D.trk_Y[3 * k + 1] / 100), c = col(groupOf(D.parts[i])); pa.setXYZ(n, v.x, v.y, v.z); ca.setXYZ(n, c.r, c.g, c.b); });
+  const cam0 = new THREE.Vector3(...D.cam[j]);
+  vis.forEach((k, n) => { const i = D.trk_part[k], q = D.pose[j][i], nz = new THREE.Vector3(q[2], q[5], q[8]), v = xf(j, i, D.trk_Y[3 * k] / 100, D.trk_Y[3 * k + 1] / 100), c = col(groupOf(D.parts[i]));
+    v.add(nz.multiplyScalar(nz.dot(cam0.clone().sub(v)) > 0 ? 0.002 : -TCK - 0.002)); pa.setXYZ(n, v.x, v.y, v.z); ca.setXYZ(n, c.r, c.g, c.b); });
+  setHands(j);
   G.trk.geometry.setDrawRange(0, vis.length); pa.needsUpdate = ca.needsUpdate = true; G.trk.geometry.computeBoundingSphere();
   const cp = new THREE.Vector3(...D.cam[j]), ax = new THREE.Vector3(...D.axis[j]), va = G.view.geometry.attributes.position;
   va.setXYZ(0, cp.x, cp.y, cp.z); const e = cp.clone().add(ax.multiplyScalar(0.12)); va.setXYZ(1, e.x, e.y, e.z); va.needsUpdate = true; G.camDot.position.copy(cp);
   if (document.getElementById("tFollow").checked) { const c = boxCentre(j), d = c.clone().sub(OC.target); OC.target.add(d); CAM.position.add(d); }
+}
+function setHands(j) {
+  G.hands.forEach((m, s) => {
+    const off = (j * 2 + s) * 778 * 3; if (!HQ || HQ[off] === -32768) { m.visible = false; return; }
+    const a = m.geometry.attributes.position.array; for (let k = 0; k < 778 * 3; k++) a[k] = HQ[off + k] * HS;
+    m.geometry.attributes.position.needsUpdate = true; m.geometry.computeVertexNormals(); m.visible = document.getElementById("tHand").checked; });
 }
 function labels() {
   const r = host.getBoundingClientRect();
@@ -289,6 +301,7 @@ new MutationObserver(recolour).observe(document.documentElement, {attributes: tr
 document.getElementById("slider").addEventListener("input", e => { playing = false; document.getElementById("play").textContent = "Play"; setFrame(+e.target.value); });
 document.getElementById("play").addEventListener("click", e => { playing = !playing; e.target.textContent = playing ? "Pause" : "Play"; if (playing && cur >= 402) setFrame(182); });
 document.getElementById("tPts").addEventListener("change", e => { G.pts.visible = e.target.checked; });
+document.getElementById("tHand").addEventListener("change", () => setHands(cur - D.t0));
 document.getElementById("tTrk").addEventListener("change", e => { G.trk.visible = e.target.checked; });
 document.getElementById("tCam").addEventListener("change", e => { G.path.visible = G.view.visible = G.camDot.visible = e.target.checked; });
 (function loop(ts) {
@@ -298,6 +311,9 @@ document.getElementById("tCam").addEventListener("change", e => { G.path.visible
 fetch("xmbox_site.json").then(r => r.json()).then(j => {
   D = j; D.iou_rigid = D.iou_rigid.concat(Array(D.iou.length - D.iou_rigid.length).fill(null));
   build(); setFrame(cur); drawChart();
+  fetch("hands_xm.json").then(r => r.json()).then(H => {                // base64 of int16 little-endian, metres = value * step
+    const bin = atob(H.b64), u8 = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) u8[k] = bin.charCodeAt(k);
+    G.hands.forEach(m => m.geometry.setIndex(H.faces)); HS = H.step; HQ = new Int16Array(u8.buffer); setFrame(cur); });
 });
 let rt = 0; new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(drawChart, 120); }).observe(document.getElementById("iouFig"));
 })();
