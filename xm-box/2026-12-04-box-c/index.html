@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="XM's certifiable solver extended to an articulated cardboard box: 12 parts, hinges, outline, planes and priors as XM terms.">
+<title>XM-box: XM for an articulated box</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+[hidden] { display: none !important; }
+:root {
+  color-scheme: light;
+  --bg: #f6f6f4; --surface: #fcfcfb; --fg: #0b0b0b; --muted: #52514e; --line: #dedcd6;
+  --c1: #2a78d6; --c2: #eb6834; --c3: #1baf7a; --pending: #b9b7b0;
+  --display: "Space Grotesk", "Helvetica Neue", Arial, sans-serif; --body: "Inter", "Helvetica Neue", Arial, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:where(:not([data-theme="light"])) {
+  color-scheme: dark; --bg: #121211; --surface: #1a1a19; --fg: #f0efec; --muted: #c3c2b7; --line: #34332f;
+  --c1: #3987e5; --c2: #d95926; --c3: #199e70; --pending: #5c5b56; } }
+:root[data-theme="dark"] {
+  color-scheme: dark; --bg: #121211; --surface: #1a1a19; --fg: #f0efec; --muted: #c3c2b7; --line: #34332f;
+  --c1: #3987e5; --c2: #d95926; --c3: #199e70; --pending: #5c5b56; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.6 var(--body);
+  padding: 28px max(16px, env(safe-area-inset-right, 0px)) 64px max(16px, env(safe-area-inset-left, 0px)); }
+.wrap { max-width: 1000px; margin: 0 auto; display: grid; gap: 34px; }
+h1, h2, h3 { font-family: var(--display); font-weight: 600; margin: 0; text-wrap: balance; }
+h1 { font-size: 2rem; letter-spacing: -0.01em; } h2 { font-size: 1.3rem; } h3 { font-size: 1.02rem; }
+p { margin: 0; max-width: 74ch; } .muted { color: var(--muted); font-size: 0.9rem; }
+a { color: var(--c1); } a.home { font-size: 0.9rem; text-decoration: none; }
+section { display: grid; gap: 12px; min-width: 0; }
+.answer { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; display: grid; gap: 10px; }
+.answer ul, ol.steps { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; max-width: 78ch; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+.tile { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+.tile b { display: block; font-family: var(--display); font-size: 1.7rem; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.tile span { color: var(--muted); font-size: 0.86rem; }
+.table-wrap { overflow-x: auto; min-width: 0; }
+table { border-collapse: collapse; font-size: 0.88rem; font-variant-numeric: tabular-nums; background: var(--surface); border-radius: 8px; }
+th, td { text-align: left; padding: 7px 14px 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 600; color: var(--muted); font-size: 0.82rem; }
+td.f { font-family: var(--mono); font-size: 0.8rem; white-space: nowrap; }
+tr.best td { font-weight: 600; }
+video { width: 100%; display: block; border-radius: 8px; background: #111; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 0.86rem; color: var(--muted); align-items: center; }
+.legend i { display: inline-block; width: 16px; height: 4px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+.legend i.dot { width: 10px; height: 10px; border-radius: 50%; }
+.legend i.sq { width: 12px; height: 12px; border-radius: 2px; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; display: grid; gap: 8px; position: relative; }
+.fig { position: relative; height: 290px; } .fig > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tip { position: absolute; z-index: 5; pointer-events: none; background: var(--surface); border: 1px solid var(--line); border-radius: 6px;
+  padding: 7px 10px; font-size: 0.82rem; line-height: 1.45; width: max-content; max-width: 280px; box-shadow: 0 4px 14px rgba(0,0,0,.14); }
+#stage { position: relative; height: min(620px, 72vh); border-radius: 8px; overflow: hidden; background: var(--surface); touch-action: none; }
+#stage canvas { display: block; width: 100% !important; height: 100% !important; }
+#stage .hint { position: absolute; left: 10px; bottom: 8px; font-size: 0.78rem; color: var(--muted); pointer-events: none; }
+.lab { position: absolute; transform: translate(-50%, -50%); font: 600 13px var(--display); color: #fff; background: rgba(0,0,0,.55);
+  border-radius: 4px; padding: 0 5px; pointer-events: none; }
+.ctl { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; font-size: 0.88rem; }
+.ctl input[type=range] { flex: 1 1 260px; }
+.ctl button { font: 500 0.88rem var(--body); padding: 4px 12px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); cursor: pointer; min-width: 70px; }
+.ctl label { white-space: nowrap; color: var(--muted); }
+.now { font-family: var(--mono); font-size: 0.82rem; color: var(--muted); min-width: 23ch; }
+code { font-family: var(--mono); font-size: 0.85em; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<a class="home" href="../../">&larr; All websites</a>
+
+<header style="display:grid;gap:10px">
+  <h1>XM-box: XM's certifiable solver for an articulated box</h1>
+  <p>A head-mounted camera films a person erecting a delivery box, cutting its tape, opening it and flattening it (14.7 s, 221 frames). XM's rigid-object solver treats the box as one rigid body, which only holds while it is taped shut. Here it is extended to the box's 12 moving parts. Their hinges, the box outline, the measured wall planes and the phase priors all enter as terms in XM's own form, so every solve keeps XM's certificate of global optimality.</p>
+</header>
+
+<div class="answer">
+  <h3>Result</h3>
+  <ul>
+    <li>All 12 parts are reconstructed in every frame. The box drawn at their poses matches the box outline at IoU 0.927 (median; mean 0.914; worst 10 % of frames 0.862). On the taped part, where XM's rigid solve applies, XM-box reaches 0.942, against 0.811 for XM's rigid solve as run.</li>
+    <li>39 of the 44 window solves are certified globally optimal. In 4 more, XM's convex relaxation is not tight, but the solution is within 0.02–0.06 % of the lower bound; one window has no bound.</li>
+    <li>The parts stay a box: the two copies of each hinge stay within 0.7 cm, and hinges twist off their axis by at most 2° (90th percentile).</li>
+    <li>Automatic, about 4 minutes on a CPU. The part directions agree less well with the measured planes once the box is open (9° to 24°, see Limits).</li>
+  </ul>
+</div>
+
+<div class="tiles">
+  <div class="tile"><b>0.927</b><span>outline IoU, median over 221 frames (XM rigid as run: 0.811, taped part only)</span></div>
+  <div class="tile"><b>39 / 44</b><span>windows certified globally optimal; 4 more within 0.06 % of the bound</span></div>
+  <div class="tile"><b>0.7 cm</b><span>largest hinge gap, 90th percentile (twist ≤ 2°)</span></div>
+  <div class="tile"><b>≈ 4 min</b><span>CPU, start + two passes, no manual steps</span></div>
+</div>
+
+<section>
+  <h2>What XM does, and what was added</h2>
+  <p><b>XM's rigid-object solve.</b> A tracked point i on a rigid object moves as X<sub>t,i</sub> = R<sub>t</sub>Y<sub>i</sub> + c<sub>t</sub>. With the object points Y and the positions c eliminated in closed form, only the rotations remain, in a rotation-synchronisation problem min tr(ZᵀCZ) over Z = [R<sub>1</sub>; … ; R<sub>n</sub>]. XM solves it at rank 3 with a Riemannian Newton method and checks a dual matrix: if it is positive semidefinite, the rotations are the global optimum (the certificate).</p>
+  <p><b>What was added.</b></p>
+  <ol class="steps">
+    <li><b>Parts.</b> The box is 12 rigid parts: 4 walls and 8 flaps (the glue tab is fixed inside the front wall). Their sizes come from a template measured on the video: walls 20 and 21 cm wide, 33 cm tall, flaps 10 cm. Each part has its own rotation and position in every frame.</li>
+    <li><b>One general term form.</b> Every term is a squared distance between known vectors turned by the part rotations, plus positions: |Σ R<sub>j</sub>y<sub>j</sub> + Σ α<sub>m</sub>c<sub>m</sub>|². The anchor rotation R<sub>0</sub> is the camera, so measured vectors enter as R<sub>0</sub>(−x). Any sum of such terms still eliminates the positions exactly and leaves XM's rotation problem, with XM's solver and certificate unchanged. The terms used are listed in the table below.</li>
+    <li><b>Alternation for what does not fit that form.</b> Which part a track lies on, which outline pixels match, which wall a measured plane belongs to, the depth along a pixel's ray, robust (Huber) weights and flap-angle limits are re-decided between solves: 6 rounds per window, each round one certified rotation solve.</li>
+    <li><b>Windows through the motion.</b> The clip is solved in windows of 10 frames, moving on 5 at a time, with the first 5 frames held close to the previous window. Each window is solved from 3 starts (parts keep their last velocity; parts stand still; the box keeps its velocity with every hinge at its prior angle), and the result that matches the outline best is kept. A second pass repeats this with the first pass's solution as a fourth start.</li>
+    <li><b>Start.</b> XM's rigid-object solve on its own box tracks while the box is taped shut (calibrated focal length, Depth Anything 3 depth, certified). The template is placed in that object frame by the measured plane directions (top = up, logo and text walls = the two side axes), then one offset and one scale are tuned on the outline (IoU 0.836).</li>
+    <li><b>Certificate where the relaxation is not tight.</b> For a window whose certificate fails, a Riemannian staircase (Burer–Monteiro at ranks 4 to 6, escaping along the dual matrix's most negative eigenvector) gives the semidefinite relaxation's optimum, a lower bound. Rounding back to rank 3 gives the same rotations, so the solution's distance to that bound is reported.</li>
+  </ol>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Term</th><th>In XM's form</th><th>What it uses, weight</th></tr></thead>
+    <tbody>
+      <tr><td>Point tracks</td><td class="f">|R<sub>p</sub>Y + c<sub>p</sub> − d·ray|</td><td>XM's own tracks on the box, not under the hands. Each is a fixed point Y on one part, found by casting its ray onto the posed template. d = depth along the ray from the current model, so the template's size sets the scale (no depth map). σ = 1 cm, Huber.</td></tr>
+      <tr><td>Outline</td><td class="f">the same, for silhouette points</td><td>Matched both ways: each point on the model's silhouette edge to the nearest pixel of the box mask's outline, and each outline pixel to the nearest silhouette point. Hand pixels are ignored. All matches of a frame together weigh like 3,000 points at 1 cm.</td></tr>
+      <tr><td>Planes</td><td class="f">|R<sub>p</sub>e<sub>z</sub> − n<sub>meas</sub>|, centre on the plane</td><td>Wall and top planes measured with MoGe-2, identified by their print (logo walls, text walls, top), each on whichever wall of its pair fits better. σ ≈ 1.8° for the normal, 0.55 cm for the centre.</td></tr>
+      <tr><td>Hinges</td><td class="f">|R<sub>p</sub>h<sub>p</sub> + c<sub>p</sub> − R<sub>q</sub>h<sub>q</sub> − c<sub>q</sub>|</td><td>Both end points of each of the 12 hinges coincide. σ = 0.05 cm.</td></tr>
+      <tr><td>Tube shape</td><td class="f">|R<sub>back</sub> − R<sub>front</sub>Q|, right / left alike</td><td>Front parallel to back and right parallel to left. This holds at every tube angle, so the loop of 4 walls stays a parallelogram, open or flattened. σ = 1°.</td></tr>
+      <tr><td>Angle priors</td><td class="f">|R<sub>q</sub> − R<sub>p</sub>Q(angle)|</td><td>Tube square (σ 5°) while taped. Top flaps shut (σ 5°), then opening at per-flap times read from the video, then a weak pull toward open (σ 30°). Bottom flaps: a weak pull toward open (σ 30°). A flap angle outside −100° to 110° gets a strong pull back to that limit.</td></tr>
+      <tr><td>Smoothness</td><td class="f">|R<sub>p,t+1</sub> − R<sub>p,t</sub>|, |c<sub>p,t+1</sub> − c<sub>p,t</sub>|</td><td>Per part, σ = 10° and 3 cm per frame.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section>
+  <h2>2D: the parts on the video</h2>
+  <p class="muted">Cropped on the box. Left: the 12 parts drawn at XM-box's poses, and the point tracks it uses, each in its part's colour. Right: how the box drawn at those poses covers the box mask. The footer gives the window's certificate.</p>
+  <div class="legend"><span><i style="background:var(--c1)"></i>front / back walls (F, B)</span><span><i style="background:var(--c2)"></i>right / left walls (R, L)</span><span><i style="background:var(--c3)"></i>flaps</span>
+    <span><i class="sq" style="background:#e6e6e6;border:1px solid var(--line)"></i>model on the mask</span><span><i class="sq" style="background:#e34948"></i>mask not covered</span><span><i class="sq" style="background:#eda100"></i>model outside the mask</span><span><i class="sq" style="background:repeating-linear-gradient(45deg,#999 0 2px,transparent 2px 5px)"></i>hands, not scored</span></div>
+  <video src="xmbox_2d.mp4" poster="xmbox_2d_poster.jpg" controls muted playsinline loop preload="metadata"></video>
+</section>
+
+<section>
+  <h2>3D: the parts in XM's world</h2>
+  <p class="muted">XM's own camera solve gives the world: its static scene points (coloured from the frames) and the head camera's path, with gravity down. The box's 12 parts are drawn at XM-box's poses in each frame, with the tracked points on them. Drag to orbit, scroll or pinch to zoom.</p>
+  <div class="panel" style="padding:8px">
+    <div id="stage"><span class="hint">drag to orbit · scroll or pinch to zoom · right-drag to pan</span></div>
+    <div class="ctl" style="padding:4px 6px">
+      <button id="play" type="button">Play</button>
+      <input type="range" id="slider" min="182" max="402" value="262" aria-label="Frame">
+      <span class="now" id="now"></span>
+      <label><input type="checkbox" id="tPts" checked> scene points</label>
+      <label><input type="checkbox" id="tTrk" checked> tracked points</label>
+      <label><input type="checkbox" id="tCam" checked> camera path</label>
+      <label><input type="checkbox" id="tFollow" checked> follow the box</label>
+    </div>
+    <div class="legend" style="padding:0 6px 4px"><span><i style="background:var(--c1)"></i>front / back walls</span><span><i style="background:var(--c2)"></i>right / left walls</span><span><i style="background:var(--c3)"></i>flaps</span><span><i style="background:var(--muted)"></i>head camera path; the short line is its view direction</span></div>
+  </div>
+</section>
+
+<section>
+  <h2>Results</h2>
+  <div class="panel">
+    <div class="legend"><span><i style="background:var(--c1)"></i>XM-box, pass 2</span><span><i style="background:var(--c2)"></i>XM-box, pass 1</span><span><i style="background:var(--muted)"></i>XM rigid as run (taped part only, dashed)</span></div>
+    <div class="tip" id="tip" hidden></div>
+    <div class="fig" id="iouFig"></div>
+    <div class="legend"><span>Window certificates (pass 2):</span><span><i class="sq" style="background:var(--muted)"></i>certified</span><span><i class="sq" style="border:1.5px solid var(--muted)"></i>not tight, within the bound shown</span><span><i class="sq" style="border:1.5px dashed var(--muted)"></i>no bound</span></div>
+  </div>
+  <p class="muted">Outline IoU per frame: the box drawn at the poses against the box mask (SAM 2), with hand pixels ignored. Under the chart, each window of pass 2 and its certificate; hover for values.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th></th><th>Outline IoU<br>median · mean · worst 10 %</th><th>taped shut<br>12.1–21.1 s</th><th>lid open<br>21.1–23.3 s</th><th>lifted<br>23.3–25.0 s</th><th>flattening<br>25.0–26.8 s</th><th>Certified windows</th></tr></thead>
+    <tbody>
+      <tr><td>XM rigid-object solve, as run</td><td>taped part only</td><td>0.811</td><td>–</td><td>–</td><td>–</td><td>1 / 1</td></tr>
+      <tr><td>XM-box start (step 5)</td><td>taped part only</td><td>0.836</td><td>–</td><td>–</td><td>–</td><td>1 / 1</td></tr>
+      <tr><td>XM-box, pass 1</td><td>0.922 · 0.904 · 0.822</td><td>0.936</td><td>0.852</td><td>0.897</td><td>0.871</td><td>38 / 44</td></tr>
+      <tr class="best"><td>XM-box, pass 2</td><td>0.927 · 0.914 · 0.862</td><td>0.942</td><td>0.915</td><td>0.908</td><td>0.901</td><td>39 / 44</td></tr>
+      <tr><td>pass 2 snapped onto the exact template</td><td>0.920 · 0.903 · 0.838</td><td>0.929</td><td>0.903</td><td>0.900</td><td>0.892</td><td>–</td></tr>
+    </tbody>
+  </table></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Pass 2, other checks</th><th>taped shut</th><th>lid open</th><th>lifted</th><th>flattening</th></tr></thead>
+    <tbody>
+      <tr><td>Measured planes vs the parts: normal angle / distance (median)</td><td>7.1° / 2.2 cm</td><td>9.2° / 1.8 cm</td><td>9.4° / 2.8 cm</td><td>23.9° / 3.0 cm</td></tr>
+      <tr><td>Hinge gap · twist off the hinge axis · front ∥ back, right ∥ left (90th percentile, whole clip)</td><td colspan="4">0.7 cm · 2° · 2°</td></tr>
+      <tr><td>Time (CPU)</td><td colspan="4">start 99 s · pass 1 64 s · pass 2 90 s (plus 65 s for the staircase bounds)</td></tr>
+    </tbody>
+  </table></div>
+  <p class="muted">"Snapped onto the exact template": each frame's parts replaced by the template with one tube angle and 8 flap angles, all hinges exact; it costs 0.01 IoU. Plane angles and distances are measured on the snapped state.</p>
+</section>
+
+<section>
+  <h2>Limits</h2>
+  <ul style="margin:0;padding-left:1.2em;display:grid;gap:6px;max-width:78ch">
+    <li><b>The outline does not fix the box's turn.</b> Once the box is open, the parts' directions disagree with the measured planes by about 9°, and by 24° during flattening. The flattened box is narrower than the template, so XM-box tilts the template to cover the outline. Giving the planes more weight brings them closer but lowers the outline match.</li>
+    <li><b>Tuned on this clip.</b> The weights were chosen on this clip by outline IoU; there is no ground truth for the box's 3D pose.</li>
+    <li><b>Sensitive to the window settings.</b> With windows of 8 to 12 frames or 8 rounds, pass 2 gives mean IoU 0.897 to 0.917, but the lid-open phase varies between 0.851 and 0.919 and flattening between 0.821 and 0.902.</li>
+    <li><b>The certificate is per solve.</b> It holds for that round's matches and weights; the alternation around it is local.</li>
+    <li><b>One clip</b> of one box.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>Inputs and credits</h2>
+  <p class="muted">Head-mounted fisheye video at 15 fps, rectified to a 110° pinhole view (1008 px). Frames are shown only as crops around the box. Box masks: SAM 2. Hand masks: SAM 3. Wall planes: MoGe-2. Depth for the rigid start: Depth Anything 3. Point tracks, camera solve and rigid-object solve: XM. 3D view: three.js.</p>
+</section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(() => {
+const NS = "http://www.w3.org/2000/svg", sec = t => (t / 15).toFixed(1);
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const el = (svg, tag, at, style) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (style) e.setAttribute("style", style); svg.appendChild(e); return e; };
+let D = null;
+
+// ---------------- chart: outline IoU per frame + window certificates
+const SER = [{k: "iou", n: "XM-box, pass 2", c: "var(--c1)", w: 2}, {k: "iou1", n: "XM-box, pass 1", c: "var(--c2)", w: 1.5}, {k: "iou_rigid", n: "XM rigid as run", c: "var(--muted)", w: 1.5, dash: "4 3"}];
+function drawChart() {
+  if (!D) return; const host = document.getElementById("iouFig"), W = host.clientWidth, H = host.clientHeight, ML = 36, MR = 10, MT = 20, ST = 26, MB = 22;
+  const N = D.iou.length, T0 = D.t0, lo = 0.4, PH = H - MT - MB - ST;
+  const x = t => ML + (t - T0 + 0.5) / N * (W - ML - MR), y = v => MT + (1 - (Math.max(lo, v) - lo) / (1 - lo)) * PH;
+  host.innerHTML = ""; const svg = document.createElementNS(NS, "svg"); svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("role", "img");
+  svg.setAttribute("aria-label", "Outline IoU per frame for XM-box pass 2, pass 1 and XM's rigid solve, with the window certificates"); host.appendChild(svg);
+  D.phases.forEach(([a, b, n], i) => { const X0 = x(a - 0.5), X1 = x(b + 0.5); if (i % 2) el(svg, "rect", {x: X0, y: MT, width: X1 - X0, height: PH}, "fill:var(--line);opacity:.5");
+    const t = el(svg, "text", {x: (X0 + X1) / 2, y: 12, "text-anchor": "middle", "font-size": "11.5"}, "fill:var(--muted)"); t.textContent = n; });
+  for (const v of [0.4, 0.6, 0.8, 1.0]) { el(svg, "line", {x1: ML, x2: W - MR, y1: y(v), y2: y(v)}, "stroke:var(--line)");
+    const t = el(svg, "text", {x: ML - 6, y: y(v) + 4, "text-anchor": "end", "font-size": "11"}, "fill:var(--muted)"); t.textContent = v.toFixed(1); }
+  for (let s = 13; s <= 26; s++) { if (W < 560 && s % 2 === 0) continue; const t = el(svg, "text", {x: x(s * 15), y: H - 5, "text-anchor": "middle", "font-size": "11"}, "fill:var(--muted)"); t.textContent = `${s} s`; }
+  for (const S of SER.slice().reverse()) { let d = ""; D[S.k].forEach((v, j) => { if (v == null) return; d += `${j && D[S.k][j - 1] != null ? "L" : "M"}${x(T0 + j).toFixed(1)},${y(v).toFixed(1)}`; });
+    el(svg, "path", {d, fill: "none"}, `stroke:${S.c};stroke-width:${S.w};stroke-linejoin:round${S.dash ? ";stroke-dasharray:" + S.dash : ""}`); }
+  const ys = MT + PH + 6, hs = 12;                                     // window strip: certified filled, bounded outlined, no bound dashed
+  const rowEnd = [-1, -1];
+  D.win.forEach((w, i) => { const row = i % 2, a0 = Math.max(w.a, rowEnd[row] + 1); rowEnd[row] = w.b; const X0 = x(a0 - 0.5), X1 = x(w.b + 0.5), yy = ys + row * (hs / 2 + 1), hh = hs / 2;
+    const bounded = !w.cert && w.gap != null && w.gap === w.gap;
+    el(svg, "rect", {x: X0 + 0.5, y: yy, width: Math.max(1, X1 - X0 - 1), height: hh - 0.5, rx: 1.5},
+      w.cert ? "fill:var(--muted);opacity:.75" : bounded ? "fill:none;stroke:var(--muted);stroke-width:1.2" : "fill:none;stroke:var(--muted);stroke-width:1.2;stroke-dasharray:2 2"); });
+  const tip = document.getElementById("tip"), cross = el(svg, "line", {y1: MT, y2: MT + PH + ST - 4, visibility: "hidden"}, "stroke:var(--fg);stroke-width:1;opacity:.45;pointer-events:none");
+  svg.onmousemove = e => { const r = svg.getBoundingClientRect(), px = e.clientX - r.left; if (px < ML) { tip.hidden = true; cross.setAttribute("visibility", "hidden"); return; }
+    const j = Math.max(0, Math.min(N - 1, Math.floor((px - ML) / (W - ML - MR) * N))), t = T0 + j; cross.setAttribute("x1", x(t)); cross.setAttribute("x2", x(t)); cross.setAttribute("visibility", "visible");
+    const w = D.win.filter(q => q.a <= t && t <= q.b).pop(), cs = w.cert ? "certified" : (w.gap != null && w.gap === w.gap) ? `within ${(100 * w.gap).toFixed(2)} % of the bound` : "not certified, no bound";
+    const hb = tip.parentElement.getBoundingClientRect(); tip.innerHTML = `<b>${sec(t)} s</b> (frame ${t})<br>` + SER.filter(S => D[S.k][j] != null).map(S => `${S.n}: ${D[S.k][j].toFixed(3)}`).join("<br>") + `<br>window ${sec(w.a)}–${sec(w.b + 1)} s: ${cs}`;
+    tip.hidden = false; tip.style.left = `${Math.min(e.clientX - hb.left + 14, hb.width - 240)}px`; tip.style.top = `${e.clientY - hb.top + 14}px`; };
+  svg.onmouseleave = () => { tip.hidden = true; cross.setAttribute("visibility", "hidden"); };
+}
+
+// ---------------- 3D viewer
+const host = document.getElementById("stage"), R3 = new THREE.WebGLRenderer({antialias: true, alpha: true});
+const PR = Math.min(2, devicePixelRatio || 1); R3.setPixelRatio(PR); host.appendChild(R3.domElement);
+const SC = new THREE.Scene(), CAM = new THREE.PerspectiveCamera(42, 1, 0.01, 60), OC = new THREE.OrbitControls(CAM, R3.domElement); OC.enableDamping = true;
+const fit3 = () => { const w = host.clientWidth, h = host.clientHeight; R3.setSize(w, h, false); CAM.aspect = w / Math.max(1, h); CAM.updateProjectionMatrix(); };
+new ResizeObserver(fit3).observe(host); fit3();
+const col = v => new THREE.Color(css(v) || "#888");
+const G = {}; let cur = 262, playing = false, last = 0;
+const groupOf = p => p.includes("-") ? "--c3" : (p === "front" || p === "back") ? "--c1" : "--c2";
+function build() {
+  const P = new THREE.BufferGeometry(); P.setAttribute("position", new THREE.Float32BufferAttribute(D.pts, 3));
+  P.setAttribute("color", new THREE.Float32BufferAttribute(D.rgb.map(v => v / 255), 3));
+  G.pts = new THREE.Points(P, new THREE.PointsMaterial({size: 2 * PR, sizeAttenuation: false, vertexColors: true})); SC.add(G.pts);
+  const cg = new THREE.BufferGeometry().setFromPoints(D.cam.map(c => new THREE.Vector3(...c)));
+  G.path = new THREE.Line(cg, new THREE.LineBasicMaterial({color: col("--muted")})); G.path.userData.v = "--muted"; SC.add(G.path);
+  G.view = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), new THREE.LineBasicMaterial({color: col("--fg")})); G.view.userData.v = "--fg"; SC.add(G.view);
+  G.camDot = new THREE.Points(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3()]), new THREE.PointsMaterial({color: col("--fg"), size: 8 * PR, sizeAttenuation: false})); G.camDot.userData.v = "--fg"; SC.add(G.camDot);
+  G.parts = D.parts.map((p, i) => {
+    const v = groupOf(p), g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(12), 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
+    const face = new THREE.Mesh(g, new THREE.MeshBasicMaterial({color: col(v), transparent: true, opacity: p.includes("-") ? 0.22 : 0.45, side: THREE.DoubleSide, depthWrite: false}));
+    const eg = new THREE.BufferGeometry(); eg.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(15), 3));
+    const edge = new THREE.Line(eg, new THREE.LineBasicMaterial({color: col(v)})); face.userData.v = v; edge.userData.v = v; SC.add(face); SC.add(edge);
+    let lab = null; if (!p.includes("-")) { lab = document.createElement("div"); lab.className = "lab"; lab.textContent = p[0].toUpperCase(); host.appendChild(lab); }
+    return {face, edge, lab, w: D.size[i][0] / 100, h: D.size[i][1] / 100};
+  });
+  const maxV = Math.max(...D.vis.map(v => v.length)); const tg = new THREE.BufferGeometry();
+  tg.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(3 * maxV), 3)); tg.setAttribute("color", new THREE.Float32BufferAttribute(new Float32Array(3 * maxV), 3));
+  G.trk = new THREE.Points(tg, new THREE.PointsMaterial({size: 4.5 * PR, sizeAttenuation: false, vertexColors: true})); SC.add(G.trk);
+  const j = cur - D.t0, c = boxCentre(j), cp = new THREE.Vector3(...D.cam[j]);
+  OC.target.copy(c); CAM.position.copy(cp.clone().sub(c).multiplyScalar(1.15).add(c).add(new THREE.Vector3(0, 0.25, 0))); OC.update();
+}
+const xf = (j, i, X, Y) => { const q = D.pose[j][i]; return new THREE.Vector3(q[0] * X + q[1] * Y + q[9], q[3] * X + q[4] * Y + q[10], q[6] * X + q[7] * Y + q[11]); };
+const boxCentre = j => { const c = new THREE.Vector3(); for (let i = 0; i < 4; i++) c.add(xf(j, i, D.size[i][0] / 200, D.size[i][1] / 200)); return c.multiplyScalar(0.25); };
+function setFrame(t) {
+  cur = t; const j = t - D.t0; document.getElementById("slider").value = t;
+  const w = D.win.filter(q => q.a <= t && t <= q.b).pop(), ph = D.phases.find(p => p[0] <= t && t <= p[1])[2];
+  document.getElementById("now").textContent = `${sec(t)} s · ${ph} · IoU ${D.iou[j].toFixed(2)} · ${w.cert ? "certified" : "not tight"}`;
+  G.parts.forEach((P, i) => {
+    const C = [xf(j, i, 0, 0), xf(j, i, P.w, 0), xf(j, i, P.w, P.h), xf(j, i, 0, P.h)], fa = P.face.geometry.attributes.position, ea = P.edge.geometry.attributes.position;
+    C.forEach((v, k) => fa.setXYZ(k, v.x, v.y, v.z)); [0, 1, 2, 3, 0].forEach((k, n) => ea.setXYZ(n, C[k].x, C[k].y, C[k].z));
+    fa.needsUpdate = ea.needsUpdate = true; P.face.geometry.computeBoundingSphere(); P.edge.geometry.computeBoundingSphere();
+    if (P.lab) { const q = D.pose[j][i], nrm = new THREE.Vector3(q[2], q[5], q[8]); P.nrm = nrm.clone(); P.centre = xf(j, i, P.w / 2, P.h / 2).add(nrm.multiplyScalar(0.01)); }
+  });
+  const vis = D.vis[j], pa = G.trk.geometry.attributes.position, ca = G.trk.geometry.attributes.color;
+  vis.forEach((k, n) => { const i = D.trk_part[k], v = xf(j, i, D.trk_Y[3 * k] / 100, D.trk_Y[3 * k + 1] / 100), c = col(groupOf(D.parts[i])); pa.setXYZ(n, v.x, v.y, v.z); ca.setXYZ(n, c.r, c.g, c.b); });
+  G.trk.geometry.setDrawRange(0, vis.length); pa.needsUpdate = ca.needsUpdate = true; G.trk.geometry.computeBoundingSphere();
+  const cp = new THREE.Vector3(...D.cam[j]), ax = new THREE.Vector3(...D.axis[j]), va = G.view.geometry.attributes.position;
+  va.setXYZ(0, cp.x, cp.y, cp.z); const e = cp.clone().add(ax.multiplyScalar(0.12)); va.setXYZ(1, e.x, e.y, e.z); va.needsUpdate = true; G.camDot.position.copy(cp);
+  if (document.getElementById("tFollow").checked) { const c = boxCentre(j), d = c.clone().sub(OC.target); OC.target.add(d); CAM.position.add(d); }
+}
+function labels() {
+  const r = host.getBoundingClientRect();
+  G.parts.forEach(P => { if (!P.lab || !P.centre) return; const v = P.centre.clone().project(CAM);
+    const ok = v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1; P.lab.hidden = !ok; P.lab.style.opacity = P.nrm.dot(CAM.position.clone().sub(P.centre)) > 0 ? 1 : 0.45; if (ok) { P.lab.style.left = `${(v.x + 1) / 2 * r.width}px`; P.lab.style.top = `${(1 - v.y) / 2 * r.height}px`; } });
+}
+function recolour() { if (!G.parts) return; SC.traverse(o => { const v = o.userData && o.userData.v || (o.material && o.material.userData && o.material.userData.v); if (v && o.material) o.material.color = col(v); }); setFrame(cur); drawChart(); }
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", recolour);
+new MutationObserver(recolour).observe(document.documentElement, {attributes: true, attributeFilter: ["data-theme"]});
+document.getElementById("slider").addEventListener("input", e => { playing = false; document.getElementById("play").textContent = "Play"; setFrame(+e.target.value); });
+document.getElementById("play").addEventListener("click", e => { playing = !playing; e.target.textContent = playing ? "Pause" : "Play"; if (playing && cur >= 402) setFrame(182); });
+document.getElementById("tPts").addEventListener("change", e => { G.pts.visible = e.target.checked; });
+document.getElementById("tTrk").addEventListener("change", e => { G.trk.visible = e.target.checked; });
+document.getElementById("tCam").addEventListener("change", e => { G.path.visible = G.view.visible = G.camDot.visible = e.target.checked; });
+(function loop(ts) {
+  if (D && playing && ts - last > 1000 / 15) { last = ts; setFrame(cur >= 402 ? 182 : cur + 1); }
+  OC.update(); R3.render(SC, CAM); if (G.parts) labels(); requestAnimationFrame(loop);
+})(0);
+fetch("xmbox_site.json").then(r => r.json()).then(j => {
+  D = j; D.iou_rigid = D.iou_rigid.concat(Array(D.iou.length - D.iou_rigid.length).fill(null));
+  build(); setFrame(cur); drawChart();
+});
+let rt = 0; new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(drawChart, 120); }).observe(document.getElementById("iouFig"));
+})();
+</script>
+</body>
+</html>

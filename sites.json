@@ -34,6 +34,20 @@
           "path": "motion-masks/2026-11-26-egodex-real/"
         }
       ]
+    },
+    {
+      "id": "xm-box",
+      "title": "XM-box: XM for an articulated box",
+      "description": "XM's certifiable rotation solver extended to the 12 hinged parts of a cardboard box: hinges, outline, measured planes and phase priors enter as XM terms, solved while the box is opened and flattened.",
+      "data": [
+        {
+          "id": "2026-12-04-box-c",
+          "label": "Delivery box: opened and flattened, head-camera clip",
+          "date": "2026-12-04",
+          "summary": "Outline IoU 0.927 median (XM's rigid solve 0.811, taped part only); 39 of 44 windows certified, 4 more within 0.06 % of the bound; hinges within 0.7 cm; about 4 min on a CPU.",
+          "path": "xm-box/2026-12-04-box-c/"
+        }
+      ]
     }
   ]
 }
