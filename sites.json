@@ -48,18 +48,11 @@
           "path": "xm-box/2026-12-04-box-c/"
         },
         {
-          "id": "2026-12-09-carton-flaps",
-          "label": "Shipping carton: four top flaps closed, phone on a stand",
+          "id": "2026-12-09-carton-and-tuck-box",
+          "label": "Shipping carton and tuck-end box: flaps closed by hand, phone on a stand (one page, switch between the boxes)",
           "date": "2026-12-09",
-          "path": "xm-box/2026-12-09-carton-flaps/",
-          "summary": "Outline IoU 0.965 median (start search 0.967); 49 of 49 windows certified; hinges within 0.03 cm; flap-track observations on another face 5.6 % (start 9.6 %)."
-        },
-        {
-          "id": "2026-12-09-tuck-box",
-          "label": "Tuck-end box: dust flaps, lid and tuck flap closed, box pushed around",
-          "date": "2026-12-09",
-          "path": "xm-box/2026-12-09-tuck-box/",
-          "summary": "Outline IoU 0.952 median (start search 0.958, worst 10 % 0.940 vs 0.921); 75 of 76 windows certified, the other within 5.7 % of its bound; the hidden tuck flap flips in the first 5 s (see Limits)."
+          "path": "xm-box/2026-12-09-carton-and-tuck-box/",
+          "summary": "Carton: outline IoU 0.965 median, 49 of 49 windows certified, hinges within 0.03 cm. Tuck-end box (pushed around by the hands): IoU 0.952, 75 of 76 windows certified (the other within 5.7 % of its bound), hinges within 0.04 cm; its hidden tuck flap flips in the first 5 s (see Limits)."
         }
       ]
     }
