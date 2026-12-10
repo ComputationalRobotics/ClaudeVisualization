@@ -31,3 +31,5 @@ Files must stay under 100 MB each (GitHub's limit), and the whole site under 1 G
 | Motion masks from optical flow | Ground-truth flow, 3 HOT3D clips (2026-11-26) | `motion-masks/2026-11-26-gt-flow-hot3d/` |
 | Motion masks from optical flow | Real video, 4 EgoDex mask-failure clips (2026-11-26) | `motion-masks/2026-11-26-egodex-real/` |
 | XM-box: XM for an articulated box | Delivery box opened and flattened, head-camera clip (2026-12-04) | `xm-box/2026-12-04-box-c/` |
+| XM-box: XM for an articulated box | Shipping carton, four top flaps closed (2026-12-09) | `xm-box/2026-12-09-carton-flaps/` |
+| XM-box: XM for an articulated box | Tuck-end box, dust flaps, lid and tuck flap closed (2026-12-09) | `xm-box/2026-12-09-tuck-box/` |

@@ -38,7 +38,7 @@
     {
       "id": "xm-box",
       "title": "XM-box: XM for an articulated box",
-      "description": "XM's certifiable rotation solver extended to the 12 hinged parts of a cardboard box: hinges, outline, measured planes and phase priors enter as XM terms, solved while the box is opened and flattened.",
+      "description": "XM's certifiable rotation solver extended to hinged cardboard boxes: hinges, outline, measured planes and point tracks enter as XM terms, solved while a box is opened, flattened or closed by hand.",
       "data": [
         {
           "id": "2026-12-04-box-c",
@@ -46,6 +46,20 @@
           "date": "2026-12-04",
           "summary": "Outline IoU 0.927 median (XM's rigid solve 0.811, taped part only); 39 of 44 windows certified, 4 more within 0.06 % of the bound; hinges within 0.7 cm; about 4 min on a CPU.",
           "path": "xm-box/2026-12-04-box-c/"
+        },
+        {
+          "id": "2026-12-09-carton-flaps",
+          "label": "Shipping carton: four top flaps closed, phone on a stand",
+          "date": "2026-12-09",
+          "path": "xm-box/2026-12-09-carton-flaps/",
+          "summary": "Outline IoU 0.965 median (start search 0.967); 49 of 49 windows certified; hinges within 0.03 cm; flap-track observations on another face 5.6 % (start 9.6 %)."
+        },
+        {
+          "id": "2026-12-09-tuck-box",
+          "label": "Tuck-end box: dust flaps, lid and tuck flap closed, box pushed around",
+          "date": "2026-12-09",
+          "path": "xm-box/2026-12-09-tuck-box/",
+          "summary": "Outline IoU 0.952 median (start search 0.958, worst 10 % 0.940 vs 0.921); 75 of 76 windows certified, the other within 5.7 % of its bound; the hidden tuck flap flips in the first 5 s (see Limits)."
         }
       ]
     }
