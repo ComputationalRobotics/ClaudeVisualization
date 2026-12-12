@@ -1,0 +1,487 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Where each hand action in HOT3D and OakInk2 recordings starts and ends, and what it is: both hands, every object, the cut clips and the proposed actions on one timeline.">
+<title>Action Cut Review</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+[hidden]{display:none!important}
+.home{display:inline-block;font-size:13px;color:var(--accent);text-decoration:none;margin-bottom:6px}
+.credit{margin-top:22px}
+/* Annotation tool, round 2: a whole recording at a time (both hands, every object). One lane per (hand, object) the hand touches; people
+   confirm or fix the automatic actions in the lanes. One record per recording in the page's shared database
+   (rounds/<round>/recordings/<recording>), read back by Claude to cut the clips. */
+:root{color-scheme:light;
+--bg:#f7f7f5;--card:#ffffff;--ink:#16181d;--mute:#5d6370;--rule:#e1e3e8;--soft:#eef0f3;--accent:#1f5fbf;--accentink:#ffffff;
+--left:#2166eb;--right:#e0730f;--both:#d42a2a;--move:#7d8490;--lift:#1f9e8f;--seg:#cdd8ea;--segon:#16181d;--segink:#16181d;--ok:#0a7d3b;--warn:#a35a00;--lane:#f3f4f6;--shade:rgba(22,24,29,.11)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;
+--bg:#111317;--card:#181b20;--ink:#e8eaee;--mute:#9aa1ad;--rule:#2a2e36;--soft:#20242b;--accent:#5b93e6;--accentink:#0d1117;
+--left:#5b93f0;--right:#f0954a;--both:#e65656;--move:#8a919d;--lift:#3cc0ae;--seg:#2f3d55;--segon:#e8eaee;--segink:#e8eaee;--ok:#4cc38a;--warn:#e0a050;--lane:#1c2026;--shade:rgba(0,0,0,.42)}}
+:root[data-theme=dark]{color-scheme:dark;
+--bg:#111317;--card:#181b20;--ink:#e8eaee;--mute:#9aa1ad;--rule:#2a2e36;--soft:#20242b;--accent:#5b93e6;--accentink:#0d1117;
+--left:#5b93f0;--right:#f0954a;--both:#e65656;--move:#8a919d;--lift:#3cc0ae;--seg:#2f3d55;--segon:#e8eaee;--segink:#e8eaee;--ok:#4cc38a;--warn:#e0a050;--lane:#1c2026;--shade:rgba(0,0,0,.42)}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;overflow-x:clip}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
+.wrap{max-width:1440px;margin:0 auto;padding-block:18px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font-size:22px;letter-spacing:-.01em;margin:0;font-weight:700}
+.top{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline;justify-content:space-between;margin-bottom:12px}
+.mute{color:var(--mute)}
+.small{font-size:13px}
+.prog{display:flex;align-items:center;gap:10px;font-size:13px}
+.bar{width:180px;height:8px;border-radius:4px;background:var(--soft);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ok);border-radius:4px}
+.layout{display:grid;grid-template-columns:230px minmax(0,1fr);gap:16px;align-items:start}
+.panel{background:var(--card);border:1px solid var(--rule);border-radius:10px;padding:12px}
+.list{max-height:calc(100vh - 140px);overflow:auto;position:sticky;top:max(12px,env(safe-area-inset-top,0px))}
+.list .tabs{display:flex;gap:4px;margin-bottom:8px}
+.list button.item{display:flex;width:100%;text-align:left;gap:8px;align-items:center;border:0;background:none;color:var(--ink);font:inherit;font-size:13px;padding:5px 6px;border-radius:6px;cursor:pointer}
+.list button.item:hover{background:var(--soft)}
+.list button.item.on{background:var(--soft);font-weight:600}
+.dot{width:9px;height:9px;border-radius:50%;flex:none;border:1.5px solid var(--mute)}
+.dot.done{background:var(--ok);border-color:var(--ok)}
+.dot.flag{background:var(--warn);border-color:var(--warn)}
+.item span.n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item span.d{margin-left:auto;color:var(--mute);font-size:12px;font-variant-numeric:tabular-nums}
+.chip{font:inherit;font-size:12px;padding:3px 9px;border-radius:999px;border:1px solid var(--rule);background:var(--soft);color:var(--ink);cursor:pointer}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.head{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;margin-bottom:8px}
+.head b{font-size:15px}
+.vid{position:relative;background:#000;border-radius:8px;overflow:hidden;max-width:840px}
+.vid video{width:100%;display:block;max-height:56vh;object-fit:contain}
+.ctl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}
+.ctl .sep{width:1px;height:20px;background:var(--rule);margin:0 4px}
+.chk{display:inline-flex;align-items:center;gap:5px;font-size:13px;cursor:pointer;user-select:none}
+.clipinfo{font-size:12.5px;color:var(--mute);margin:-2px 0 6px}
+.clipinfo b{color:var(--ink)}
+button.b{font:inherit;font-size:13px;padding:5px 10px;border-radius:7px;border:1px solid var(--rule);background:var(--card);color:var(--ink);cursor:pointer}
+button.b:hover{border-color:var(--mute)}
+button.p{background:var(--accent);color:var(--accentink);border-color:var(--accent);font-weight:600}
+button.b:disabled{opacity:.45;cursor:default}
+.time{font-variant-numeric:tabular-nums;font-size:13px;color:var(--mute);margin-left:4px}
+.tlwrap{overflow-x:auto;border:1px solid var(--rule);border-radius:8px;background:var(--card)}
+.tl{display:block;cursor:pointer;user-select:none;touch-action:none}
+.tl text{font:12px Inter,system-ui,sans-serif}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--mute);margin:8px 0 6px}
+.legend i{display:inline-block;width:12px;height:8px;border-radius:2px;margin-right:4px;vertical-align:0}
+.legend i.box{width:14px;height:10px;border:1.5px dashed var(--mute);background:none;vertical-align:-1px}
+.legend i.box.x{border-color:var(--warn)}
+table{border-collapse:collapse;width:100%;font-size:13px}
+td,th{border-bottom:1px solid var(--rule);padding:6px 6px;text-align:left;vertical-align:middle}
+th{font-weight:600;font-size:12px;color:var(--mute)}
+tr.on td{background:var(--soft)}
+td input[type=number]{width:72px;font:inherit;padding:3px 5px;border:1px solid var(--rule);border-radius:6px;background:var(--card);color:var(--ink)}
+select{font:inherit;font-size:13px;padding:4px 6px;border:1px solid var(--rule);border-radius:6px;background:var(--card);color:var(--ink);max-width:100%}
+.why{font-size:12px;color:var(--mute)}
+.hd{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:0}
+.tblwrap{overflow-x:auto;margin-top:10px}
+.flags{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:10px;font-size:13px}
+.flags input[type=text]{flex:1 1 260px;font:inherit;padding:5px 8px;border:1px solid var(--rule);border-radius:7px;background:var(--card);color:var(--ink)}
+.save{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.msg{font-size:13px}
+.msg.err{color:var(--both)}
+.msg.ok{color:var(--ok)}
+details.guide{margin-bottom:12px}
+details.guide summary{cursor:pointer;font-weight:600}
+.guide .g{max-width:88ch;font-size:13.5px}
+.guide dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 14px;margin:8px 0}
+.guide dt{font-weight:600}
+.guide dd{margin:0}
+kbd{font:12px ui-monospace,Menlo,monospace;border:1px solid var(--rule);border-bottom-width:2px;border-radius:4px;padding:0 4px;background:var(--soft)}
+.L{color:var(--left);font-weight:600}.R{color:var(--right);font-weight:600}.B{color:var(--both);font-weight:600}
+@media (max-width:860px){.layout{grid-template-columns:minmax(0,1fr)}.list{position:static;max-height:240px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="home" href="../../">&larr; All websites</a>
+  <div class="top">
+    <div><h1>Action Cut Review</h1>
+      <div class="mute small" id="sub">Confirm or fix where each action starts and ends, and what it is.</div></div>
+    <div class="prog"><span id="progtxt">loading…</span><div class="bar"><i id="progbar" style="width:0"></i></div></div>
+  </div>
+
+  <details class="guide panel" id="guide">
+    <summary>How to review a recording (read this first)</summary>
+    <div class="g">
+      <p>Each video is a <b>whole recording</b>: the person's <span class="L">left hand</span> and <span class="R">right hand</span> and every object
+        we track. An object takes the colour of the hand that touches it in that frame (a fingertip within 2 cm of its surface), and turns
+        <span class="B">red</span> when both hands touch it. Objects no hand ever touches are faint. The header of the video names what each hand touches.</p>
+      <p>Under the video, the timeline has one <b>lane for each hand and each object that hand works alone</b> (for example “left · bread”),
+        and a <span class="B">both hands</span> lane where the two hands work the <i>same</i> object together: holding, turning or carrying it
+        together, or handing it over (one hand alone, then both, then the other alone). One hand picking an object up and then both hands
+        turning it is one both-hands clip. While one hand works an object and the other
+        hand works a <i>different</i> object, each is a one-hand clip in its own lane. In a lane, the thin stripes show when the
+        hand touches the object (in a both-hands lane: the left hand, then the right hand), when the other hand does, when the object moves
+        and when it is lifted. Dashed boxes are the <b>cut clips</b>, the pieces we turn into training clips (orange dashed: a clip we could
+        not build). A clip starts about 1 s before the hand reaches the object, but never before that hand has let go of what it held
+        before. The filled blocks are the <b>actions</b>. For OakInk2 recordings, the row under each hand's name shows the dataset's own
+        action labels, for comparison.</p>
+      <p><b>One action = one hand doing one thing to one object</b>, from the moment the object is still before the hand moves it to the
+        moment it is still again afterwards. Cut between two actions where the object rests on something (table, rack, inside a box).
+        Picking an object up, holding it in the air and putting it down is <i>one</i> action (pick and place). Putting it down and then
+        pushing it is <i>two</i>. Picking it up again after setting it down starts a new action. When both hands hold or move the same
+        object, or one hands it to the other, the action belongs in the <span class="B">both hands</span> lane; move it there in the
+        table if we put it in a one-hand lane, and say in the note if a both-hands lane is missing or a clip starts or ends in the wrong place.</p>
+      <dl id="labdefs"></dl>
+      <p>Tick <b>Only this clip's objects</b> under the video to watch one cut clip alone: the video then shows only that clip's
+        object(s), its hand(s) in colour and the other hand faint grey, from the clip's start to its end. It follows the selected action or
+        lane (click inside another clip to switch to it), and the timeline greys out the rest of the recording.</p>
+      <p>Click a lane to select it, a block to select that action, anywhere to jump there; drag to scrub. <b>Add action here</b> adds one
+        in the selected lane at the playhead; you can also move an action to another lane in the table if the hand or the object is wrong.
+        Keys: <kbd>space</kbd> play / pause, <kbd>←</kbd> <kbd>→</kbd> one step, <kbd>[</kbd> start of the selected action here,
+        <kbd>]</kbd> end here, <kbd>s</kbd> split here, <kbd>+</kbd> <kbd>-</kbd> zoom.</p>
+      <p>Tick <b>tracking looks wrong</b> when an object jumps, floats, or a hand passes through it; <b>an object is missing</b> when a hand
+        clearly works with something we do not show. Then still mark the actions as well as you can.</p>
+      <p class="mute">Each save is stored with your account and the time, so reviews by different people can be told apart. Everyone who
+        can open this page sees the saved answers and who saved them.</p>
+    </div>
+  </details>
+
+  <div class="layout">
+    <div class="panel list" id="list"></div>
+    <div class="panel" id="work">
+      <div class="head" id="chead"></div>
+      <div class="vid"><video id="v" muted playsinline preload="auto"></video></div>
+      <div class="ctl">
+        <button class="b" id="bplay" type="button">Play</button>
+        <button class="b" id="bback" type="button" aria-label="one step back">◀ step</button>
+        <button class="b" id="bfwd" type="button" aria-label="one step forward">step ▶</button>
+        <button class="b" id="bslow" type="button">Speed 1×</button>
+        <span class="time" id="tnow"></span>
+        <span class="sep"></span>
+        <label class="chk" title="show only the selected cut clip: its object(s), its hand(s), from its start to its end"><input type="checkbox" id="fonly"> Only this clip's objects</label>
+        <span class="sep"></span>
+        <button class="b" id="bzin" type="button" aria-label="zoom in">Zoom +</button>
+        <button class="b" id="bzout" type="button" aria-label="zoom out">Zoom −</button>
+        <button class="b" id="bzfit" type="button">Whole recording</button>
+      </div>
+      <div class="clipinfo" id="clipinfo" hidden></div>
+      <div class="legend"><span><i style="background:var(--left)"></i>left hand touches</span><span><i style="background:var(--right)"></i>right hand touches</span>
+        <span><i style="background:var(--both)"></i>both-hands lane</span><span><i style="background:var(--move)"></i>object moves</span><span><i style="background:var(--lift)"></i>object lifted</span>
+        <span><i class="box"></i>cut clip</span><span><i class="box x"></i>clip not built</span><span><i style="background:var(--seg)"></i>action</span></div>
+      <div class="tlwrap" id="tlwrap"><svg class="tl" id="tl" role="img" aria-label="recording timeline"></svg></div>
+      <div class="ctl">
+        <button class="b" id="bsplit" type="button">Split here (s)</button>
+        <button class="b" id="badd" type="button">Add action here</button>
+        <button class="b" id="breset" type="button">Back to proposal</button>
+      </div>
+      <div class="tblwrap"><table id="acts"></table></div>
+      <div class="flags">
+        <label><input type="checkbox" id="ftrack"> tracking looks wrong</label>
+        <label><input type="checkbox" id="fmiss"> an object is missing</label>
+        <label><input type="checkbox" id="funsure"> unsure</label>
+        <input type="text" id="note" placeholder="Note (optional)" maxlength="400">
+      </div>
+      <div class="save">
+        <button class="b p" id="bsave" type="button">Save and next</button>
+        <button class="b" id="bskip" type="button">Skip</button>
+        <span class="msg" id="msg"></span>
+      </div>
+    </div>
+  </div>
+  <p class="mute small credit">Hand and object motion from the HOT3D (Meta Reality Labs) and OakInk2 datasets, replayed as simulated renders (no camera video). Cuts and labels are the automatic first pass, before review.</p>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let D = null, cur = -1, E = null, sel = -1, selLane = 0, db = null, U = null, me = null, saved = {}, live = false, canWrite = true, show = "todo", rate = 1;
+let view = [0, 1];
+let only = false, clip = null, pendF = null;            // "Only this clip's objects": clip = {name, f0, f1, lane, rec, built}
+const v = $("#v");
+const HC = { left: "var(--left)", right: "var(--right)", both: "var(--both)" };
+const lk = (h, o) => h + "|" + o;
+const handName = h => h === "both" ? "both hands" : h;
+
+fetch("recs.json").then(r => r.json()).then(d => { D = d; start(); }).catch(e => { $("#chead").textContent = "Could not load recs.json: " + e; });
+
+function start() {
+  $("#sub").textContent = D.round_note;
+  $("#labdefs").innerHTML = D.labels.map(l => `<dt>${esc(l.name)}</dt><dd>${esc(l.def)}</dd>`).join("");
+  if (!lsGet("guide2-seen")) $("#guide").open = true;
+  only = lsGet("only") === "1"; $("#fonly").checked = only;
+  $("#guide").addEventListener("toggle", () => lsSet("guide2-seen", "1"));
+  list(); progress();
+  const q = location.hash.slice(1), i = D.recs.findIndex(c => c.id === q);
+  open(i >= 0 ? i : 0);
+  connect();
+}
+function lsGet(k) { try { return localStorage.getItem("acr-" + k); } catch { return null; } }
+function lsSet(k, x) { try { localStorage.setItem("acr-" + k, x); } catch {} }
+
+async function connect() {
+  if (!window.claude || !window.claude.use) { msg("View-only copy: reviews can be saved only on the claude.ai page.", ""); return; }
+  const timer = setTimeout(() => { if (!live) msg("Saved reviews cannot be reached yet; you can still review, and saving will retry.", "err"); }, 10000);
+  try { db = await window.claude.use("db"); } catch { db = null; }
+  try { U = await window.claude.use("user"); me = U ? await U.id() : null; const w = U ? await U.can("data.write") : null; if (w === false) canWrite = false; } catch {}
+  if (!db) { clearTimeout(timer); msg("Saving is not available: sign in to claude.ai to save reviews.", "err"); return; }
+  db.collection(`rounds/${D.round}/recordings`).onSnapshot(snap => {
+    if (!snap.metadata.fromCache) { live = true; clearTimeout(timer); if ($("#msg").classList.contains("err") && /reached/.test($("#msg").textContent)) msg(""); }
+    const nx = {}; snap.docs.forEach(d => { nx[d.id] = d.data(); }); saved = nx;
+    list(); progress();
+    const c = D.recs[cur]; if (c && !E.dirty && saved[c.id]) load(c);
+    who();
+  }, e => { clearTimeout(timer); msg("Lost the connection to saved reviews (" + e.code + "). Reload the page to try again.", "err"); });
+  if (!canWrite) { $("#bsave").disabled = true; msg("You can look but not save: ask the page's owner to share it with you as a Contributor.", "err"); }
+}
+
+function progress() {
+  const n = D.recs.length, k = D.recs.filter(c => saved[c.id]).length, mine = me ? D.recs.filter(c => saved[c.id] && saved[c.id].by === me).length : 0;
+  $("#progtxt").textContent = `${k} of ${n} recordings reviewed` + (mine ? ` · ${mine} by you` : "");
+  $("#progbar").style.width = (100 * k / n).toFixed(1) + "%";
+}
+function objsOf(c) { return [...new Set(c.lanes.map(l => l.name))]; }
+function list() {
+  const L = D.recs.map((c, i) => [c, i]).filter(([c]) => show === "all" || (show === "todo" ? !saved[c.id] : !!saved[c.id]));
+  const tab = (k, t) => `<button class="chip ${show === k ? "on" : ""}" type="button" data-show="${k}">${t}</button>`;
+  $("#list").innerHTML = `<div class="tabs">${tab("todo", "To do")}${tab("done", "Reviewed")}${tab("all", "All")}</div>` +
+    (L.length ? L.map(([c, i]) => { const s = saved[c.id], fl = s && s.flags && (s.flags.tracking || s.flags.missing || s.flags.unsure);
+      return `<button class="item ${i === cur ? "on" : ""}" type="button" data-i="${i}" title="${esc(c.id)}"><span class="dot ${s ? (fl ? "flag" : "done") : ""}"></span><span class="n">${esc(c.ds)} · ${esc(objsOf(c).slice(0, 2).join(", "))}${objsOf(c).length > 2 ? "…" : ""}</span><span class="d">${(c.T / 30).toFixed(0)} s</span></button>`; }).join("")
+      : `<p class="mute small">Nothing here.</p>`);
+}
+$("#list").onclick = e => {
+  const t = e.target.closest("[data-show]"); if (t) { show = t.dataset.show; list(); return; }
+  const b = e.target.closest("[data-i]"); if (b) open(+b.dataset.i);
+};
+
+const rec = () => D.recs[cur];
+function open(i) {
+  if (E && E.dirty && cur >= 0 && i !== cur && !confirmLeave()) return;
+  cur = i; clip = null; pendF = null; const c = rec(); location.hash = c.id; sel = -1; selLane = 0; view = [0, c.T - 1]; load(c);
+  const nc = c.lanes.reduce((n, l) => n + l.clips.length, 0);
+  $("#chead").innerHTML = `<b>${esc(c.id)}</b><span>${esc(c.ds)} · ${(c.T / 30).toFixed(1)} s · ${c.lanes.length} lanes · ${nc} cut clips${c.lanes.some(l => l.hand === "both") ? ` · ${c.lanes.filter(l => l.hand === "both").length} both-hands` : ""}</span>` +
+    `<span class="mute small">objects: ${esc(Object.values(c.names).join(", "))}</span>`;
+  v.pause(); seekF(0); clipShow(); $("#bplay").textContent = "Play"; list(); msg(""); who();
+}
+let warned = false;
+function confirmLeave() { if (warned) return true; warned = true; msg("You have unsaved changes on this recording. Save, or click again to leave without saving.", "err"); setTimeout(() => warned = false, 4000); return false; }
+function autoActs(c) { return c.lanes.flatMap(l => l.auto.map(a => ({ hand: l.hand, obj: l.obj, f0: a.f0, f1: a.f1, label: a.label, why: a.why }))); }
+function load(c) {
+  const s = saved[c.id];
+  E = s ? { actions: (s.actions || []).map(a => ({ ...a })), flags: { tracking: false, missing: false, unsure: false, ...(s.flags || {}) }, note: s.note || "", dirty: false }
+        : { actions: autoActs(c), flags: { tracking: false, missing: false, unsure: false }, note: "", dirty: false };
+  sortActs(); if (sel >= E.actions.length) sel = -1;
+  $("#ftrack").checked = E.flags.tracking; $("#fmiss").checked = E.flags.missing; $("#funsure").checked = E.flags.unsure; $("#note").value = E.note;
+  acts(); tl();
+}
+async function who() {
+  const c = rec(); if (!c) return; const s = saved[c.id];
+  if (!s) return;
+  let name = "someone";
+  try { if (U && s.by) { const ps = await U.profiles([s.by]); name = (ps[s.by] && ps[s.by].name) || (s.by === me ? "you" : "someone"); } } catch {}
+  if (rec() === c && !$("#msg").classList.contains("err")) msg(`Reviewed by ${name}, ${new Date(s.at).toLocaleString()}${s.same_as_auto ? " · kept the proposal" : " · changed the proposal"}.`, "ok");
+}
+
+// ---- video & time (video: 15 fps, real time; recording frames: 30 fps)
+// clip-only mode: the video is the clip's own (video/clips/<clip>.mp4), starting at the clip's first frame
+const lo = () => only && clip ? clip.f0 : 0, hi = () => only && clip ? clip.f1 : rec().T - 1;
+const fnow = () => Math.max(lo(), Math.min(hi(), pendF !== null ? pendF : lo() + Math.round(v.currentTime * 30)));
+function clipFor(f) {            // the selected lane's clip under f; outside its clips: stay on the current one, else the nearest
+  const c = rec(), i = c.lanes[selLane] ? selLane : 0, L = c.lanes[i], mk = x => ({ name: x.name, f0: x.f0, f1: x.f1, built: x.built, lane: i, rec: c.id });
+  const mine = clip && clip.rec === c.id && clip.lane === i;
+  if (mine && f >= clip.f0 && f <= clip.f1) return clip;
+  const inside = L.clips.find(x => f >= x.f0 && f <= x.f1); if (inside) return mk(inside);
+  if (mine) return clip;
+  const dist = x => f < x.f0 ? x.f0 - f : f - x.f1;
+  return mk(L.clips.reduce((b, x) => dist(x) < dist(b) ? x : b));
+}
+function clipShow() {
+  const el = $("#clipinfo"); if (!(only && clip)) { el.hidden = true; return; }
+  const l = rec().lanes[clip.lane];
+  el.innerHTML = `Showing clip <b>${esc(clip.name)}</b> · ${handName(l.hand)} · ${esc(l.name)} · ${fmt(clip.f0)}–${fmt(clip.f1)} s${clip.built ? "" : " · not built"}`; el.hidden = false;
+}
+function seekF(f) {
+  if (only) { const nx = clipFor(f); if (!clip || nx.name !== clip.name) { clip = nx; clipShow(); showAct(clip); tl(); } }
+  const src = only && clip ? `video/clips/${clip.name}.mp4` : `video/${rec().id}.mp4`;
+  if (!v.src.endsWith(src)) { pendF = f; v.src = src; tick(); return; }          // seeks once the new video's metadata is in
+  v.currentTime = (Math.max(lo(), Math.min(hi(), f)) - lo()) / 30 + 0.001; tick();
+}
+v.onloadedmetadata = () => { if (pendF === null) return; const g = pendF; pendF = null; seekF(g); };
+$("#fonly").onchange = e => { const f = fnow(); pause(); only = e.target.checked; lsSet("only", only ? "1" : ""); if (!only) clip = null; seekF(f); clipShow(); tl(); };
+const fmt = f => (f / 30).toFixed(1);
+function tick() {
+  const c = rec(); if (!c) return; const f = fnow(); $("#tnow").textContent = `${(f / 30).toFixed(2)} s / ${((c.T - 1) / 30).toFixed(1)} s${only && clip ? " · clip" : ""}`;
+  if (!v.paused && (f > view[1] || f < view[0])) { const w = view[1] - view[0]; view = clampView(f - 0.1 * w, f + 0.9 * w); tl(); }
+  playhead(f);
+}
+v.ontimeupdate = tick; v.onseeked = tick;
+v.onended = () => { $("#bplay").textContent = "Play"; };
+let stopAt = null;
+v.addEventListener("timeupdate", () => { if (stopAt !== null && fnow() >= stopAt) { v.pause(); stopAt = null; $("#bplay").textContent = "Play"; } });
+function play() { if (v.paused) { if (v.ended || fnow() >= hi() - 2) seekF(lo()); stopAt = null; v.playbackRate = rate; v.play().catch(() => {}); $("#bplay").textContent = "Pause"; } else { v.pause(); $("#bplay").textContent = "Play"; } }
+$("#bplay").onclick = play;
+const pause = () => { v.pause(); stopAt = null; $("#bplay").textContent = "Play"; };
+$("#bback").onclick = () => { pause(); seekF(fnow() - 2); };
+$("#bfwd").onclick = () => { pause(); seekF(fnow() + 2); };
+$("#bslow").onclick = () => { rate = rate === 1 ? 0.5 : rate === 0.5 ? 0.25 : 1; v.playbackRate = rate; $("#bslow").textContent = `Speed ${rate}×`; };
+
+// ---- zoom
+function clampView(a, b) { const T = rec().T - 1, w = Math.max(30, Math.min(T, b - a)); a = Math.max(0, Math.min(T - w, a)); return [a, a + w]; }
+function zoom(k) { const f = fnow(), w = (view[1] - view[0]) * k, r = (f - view[0]) / Math.max(1, view[1] - view[0]); view = clampView(f - r * w, f + (1 - r) * w); tl(); }
+$("#bzin").onclick = () => zoom(0.5); $("#bzout").onclick = () => zoom(2); $("#bzfit").onclick = () => { view = [0, rec().T - 1]; tl(); };
+
+// ---- timeline (pixel units; one group per hand, a dataset-label row (OakInk2), one lane per object)
+const LW = 150, LANE = 46, GH = 22, AX = 24;
+let geo = null;
+function rows(c) {
+  const R = []; let y = AX;
+  for (const h of ["both", "left", "right"]) {
+    const lanes = c.lanes.map((l, i) => [l, i]).filter(([l]) => l.hand === h);
+    const labs = (c.labels || []).filter(l => l.side === h);
+    if (!lanes.length && !labs.length) continue;
+    R.push({ kind: "group", hand: h, y, labs }); y += GH + (labs.length ? 18 : 0);
+    for (const [l, i] of lanes) { R.push({ kind: "lane", lane: l, i, y }); y += LANE; }
+    y += 6;
+  }
+  return [R, y + 4];
+}
+function tl() {
+  const c = rec(); if (!c) return;
+  const Wd = Math.max(640, $("#tlwrap").clientWidth - 2), [R, Ht] = rows(c), TW = Wd - LW - 10;
+  const X = f => LW + (f - view[0]) / Math.max(1, view[1] - view[0]) * TW;
+  geo = { X, TW, R, Ht, Wd };
+  const svg = $("#tl"); svg.setAttribute("width", Wd); svg.setAttribute("height", Ht); svg.setAttribute("viewBox", `0 0 ${Wd} ${Ht}`);
+  let g = `<defs><clipPath id="clipT"><rect x="${LW}" y="0" width="${TW}" height="${Ht}"/></clipPath></defs>`;
+  // axis
+  const span = (view[1] - view[0]) / 30, stepS = [0.5, 1, 2, 5, 10, 20, 30, 60].find(s => span / s <= TW / 70) || 60;
+  g += `<g clip-path="url(#clipT)">`;
+  for (let t = Math.ceil(view[0] / 30 / stepS) * stepS; t * 30 <= view[1]; t += stepS) g += `<line x1="${X(t * 30)}" x2="${X(t * 30)}" y1="${AX - 6}" y2="${Ht}" stroke="var(--rule)"/><text x="${X(t * 30) + 3}" y="${AX - 9}" fill="var(--mute)">${+t.toFixed(1)}s</text>`;
+  g += `</g>`;
+  const strip = (s, y, h, col) => { let out = "", i = 0; const a = Math.max(0, Math.floor(view[0] / 2)), b = Math.min(s.length - 1, Math.ceil(view[1] / 2));
+    for (i = a; i <= b; i++) { if (s[i] === "1") { let j = i; while (j + 1 <= b && s[j + 1] === "1") j++; out += `<rect x="${X(2 * i).toFixed(1)}" y="${y}" width="${Math.max(1.2, X(2 * j + 2) - X(2 * i)).toFixed(1)}" height="${h}" fill="${col}"/>`; i = j; } } return out; };
+  for (const r of R) {
+    if (r.kind === "group") {
+      g += `<text x="6" y="${r.y + 15}" fill="${HC[r.hand]}" style="font-weight:700">${{ left: "Left hand", right: "Right hand", both: "Both hands" }[r.hand]}</text>`;
+      if (r.labs.length) {
+        g += `<text x="6" y="${r.y + GH + 12}" fill="var(--mute)">dataset labels</text><g clip-path="url(#clipT)">`;
+        for (const l of r.labs) { const x0 = X(l.f0), w = Math.max(2, X(l.f1) - x0);
+          g += `<rect x="${x0.toFixed(1)}" y="${r.y + GH}" width="${w.toFixed(1)}" height="15" rx="3" fill="none" stroke="var(--mute)" stroke-width="1"><title>${esc(l.prim + " · " + (l.objs || []).join(", "))}</title></rect>`;
+          g += `<text x="${(x0 + 4).toFixed(1)}" y="${r.y + GH + 11}" fill="var(--mute)" style="font-size:11px" pointer-events="none">${esc(l.prim.slice(0, Math.max(0, Math.floor((w - 6) / 6))))}</text>`; }
+        g += `</g>`;
+      }
+      continue;
+    }
+    const l = r.lane, y = r.y, on = r.i === selLane, ca = l.hand === "both" ? HC.left : HC[l.hand], cb = HC[l.hand === "left" ? "right" : l.hand === "right" ? "left" : "right"];
+    g += `<rect x="0" y="${y}" width="${Wd}" height="${LANE - 4}" fill="${on ? "var(--soft)" : "var(--lane)"}" data-lane="${r.i}"/>`;
+    g += `<rect x="0" y="${y}" width="4" height="${LANE - 4}" fill="${HC[l.hand]}" pointer-events="none"/>`;
+    g += `<text x="12" y="${y + 18}" fill="var(--ink)" style="font-weight:${on ? 700 : 500}" pointer-events="none">${esc(l.name.length > 18 ? l.name.slice(0, 17) + "…" : l.name)}<title>${esc(l.name)}</title></text>`;
+    g += `<text x="12" y="${y + 33}" fill="var(--mute)" style="font-size:11px" pointer-events="none">${l.hand === "both" ? "both hands" : l.hand + " hand"} · ${l.clips.length} clip${l.clips.length === 1 ? "" : "s"}</text>`;
+    g += `<g clip-path="url(#clipT)" pointer-events="none">`;
+    g += strip(l.strips.touch, y + 3, 4, ca) + strip(l.strips.other, y + 8, 3, cb) + strip(l.strips.moving, y + 12, 3, "var(--move)") + strip(l.strips.lifted, y + 16, 3, "var(--lift)");
+    for (const cl of l.clips) { const x0 = X(cl.f0), w = Math.max(2, X(cl.f1) - x0), on = only && clip && clip.name === cl.name;
+      g += `<rect x="${x0.toFixed(1)}" y="${y + 1}" width="${w.toFixed(1)}" height="${LANE - 6}" rx="4" fill="none" stroke="${on ? HC[l.hand] : cl.built ? "var(--mute)" : "var(--warn)"}" stroke-width="${on ? 2.4 : 1.3}"${on ? "" : ` stroke-dasharray="4 3"`}/>`; }
+    g += `</g><g clip-path="url(#clipT)">`;
+    for (const cl of l.clips) if (!cl.built) g += `<rect x="${X(cl.f0).toFixed(1)}" y="${y + 1}" width="${Math.max(2, X(cl.f1) - X(cl.f0)).toFixed(1)}" height="20" fill="transparent" data-lane="${r.i}"><title>clip not built: ${esc(cl.why)}</title></rect>`;
+    E.actions.forEach((a, k) => {
+      if (lk(a.hand, a.obj) !== lk(l.hand, l.obj)) return;
+      const x0 = X(a.f0), w = Math.max(3, X(a.f1) - x0), s = k === sel;
+      g += `<rect x="${x0.toFixed(1)}" y="${y + 21}" width="${w.toFixed(1)}" height="19" rx="4" fill="${s ? "var(--segon)" : "var(--seg)"}" stroke="${HC[l.hand]}" stroke-width="${s ? 2 : 1}" data-a="${k}"><title>${esc((a.label || "no label") + " · " + fmt(a.f0) + "–" + fmt(a.f1) + " s")}</title></rect>`;
+      g += `<text x="${(x0 + 5).toFixed(1)}" y="${y + 35}" fill="${s ? "var(--card)" : "var(--segink)"}" pointer-events="none">${esc((a.label || "no label").slice(0, Math.max(0, Math.floor((w - 8) / 6.6))))}</text>`;
+    });
+    g += `</g>`;
+  }
+  if (only && clip) { const a = X(clip.f0), b = X(clip.f1);
+    g += `<g clip-path="url(#clipT)" pointer-events="none"><rect x="${LW}" y="${AX - 6}" width="${Math.max(0, a - LW).toFixed(1)}" height="${Ht}" fill="var(--shade)"/><rect x="${b.toFixed(1)}" y="${AX - 6}" width="${Math.max(0, LW + TW - b).toFixed(1)}" height="${Ht}" fill="var(--shade)"/></g>`; }
+  g += `<line id="ph" x1="0" x2="0" y1="${AX - 6}" y2="${Ht}" stroke="var(--ink)" stroke-width="2" pointer-events="none"/>`;
+  svg.innerHTML = g; playhead(fnow());
+}
+function playhead(f) { const p = document.getElementById("ph"); if (p && geo) { const x = geo.X(f), vis = f >= view[0] && f <= view[1]; p.setAttribute("x1", x); p.setAttribute("x2", x); p.style.display = vis ? "" : "none"; } }
+let drag = false;
+function tlSeek(e) { const r = $("#tl").getBoundingClientRect(), x = e.clientX - r.left; if (x < LW) return; seekF(Math.round(view[0] + (x - LW) / geo.TW * (view[1] - view[0]))); }
+$("#tl").addEventListener("pointerdown", e => {
+  pause(); const a = e.target.closest("[data-a]"), ln = e.target.closest("[data-lane]");
+  if (a) { sel = +a.dataset.a; const A = E.actions[sel]; selLane = Math.max(0, rec().lanes.findIndex(l => lk(l.hand, l.obj) === lk(A.hand, A.obj))); acts(); tl(); }
+  else if (ln) { selLane = +ln.dataset.lane; sel = -1; acts(); tl(); }
+  drag = true; tlSeek(e);
+});
+window.addEventListener("pointermove", e => { if (drag) tlSeek(e); });
+window.addEventListener("pointerup", () => { drag = false; });
+window.addEventListener("resize", () => { if (D && E && rec()) tl(); });
+
+// ---- actions table
+function sortActs() { const s = sel >= 0 ? E.actions[sel] : null;
+  E.actions.sort((a, b) => a.f0 - b.f0 || (a.hand < b.hand ? -1 : 1)); sel = s ? E.actions.indexOf(s) : -1; }
+function acts() {
+  const c = rec(), opts = l => D.labels.map(x => `<option ${x.name === l ? "selected" : ""}>${esc(x.name)}</option>`).join("");
+  const lanes = a => c.lanes.map(l => `<option value="${esc(lk(l.hand, l.obj))}" ${lk(l.hand, l.obj) === lk(a.hand, a.obj) ? "selected" : ""}>${handName(l.hand)} · ${esc(l.name)}</option>`).join("");
+  const mx = ((c.T - 1) / 30).toFixed(2);
+  $("#acts").innerHTML = `<tr><th>#</th><th>hand · object</th><th>start (s)</th><th>end (s)</th><th>action</th><th></th></tr>` + (E.actions.length ? E.actions.map((a, k) => `<tr class="${k === sel ? "on" : ""}" data-r="${k}">
+    <td><span class="hd" style="background:${HC[a.hand]}"></span>${k + 1}</td>
+    <td><select data-k="${k}" data-lane="1" aria-label="hand and object">${lanes(a)}</select></td>
+    <td><input type="number" step="0.1" min="0" max="${mx}" value="${(a.f0 / 30).toFixed(2)}" data-k="${k}" data-f="f0" aria-label="start"> <button class="b" type="button" data-set="f0" data-k="${k}" title="start here ([)">here</button></td>
+    <td><input type="number" step="0.1" min="0" max="${mx}" value="${(a.f1 / 30).toFixed(2)}" data-k="${k}" data-f="f1" aria-label="end"> <button class="b" type="button" data-set="f1" data-k="${k}" title="end here (])">here</button></td>
+    <td><select data-k="${k}" aria-label="action">${a.label ? "" : "<option selected disabled>choose…</option>"}${opts(a.label)}</select>${a.why ? `<div class="why">proposal: ${esc(a.why)}</div>` : ""}</td>
+    <td style="white-space:nowrap"><button class="b" type="button" data-play="${k}">play</button> <button class="b" type="button" data-del="${k}" aria-label="delete action ${k + 1}">✕</button></td></tr>`).join("")
+    : `<tr><td colspan="6" class="mute">No action: add one if a hand does something to an object.</td></tr>`);
+}
+function changed() { E.dirty = true; sortActs(); acts(); tl(); }
+function laneOf(a) { return rec().lanes.findIndex(l => lk(l.hand, l.obj) === lk(a.hand, a.obj)); }
+$("#acts").addEventListener("click", e => {
+  const r = e.target.closest("[data-r]"); if (r && !e.target.closest("button,select,input")) { sel = +r.dataset.r; selLane = Math.max(0, laneOf(E.actions[sel])); showAct(E.actions[sel]); acts(); tl(); seekF(E.actions[sel].f0); return; }
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.set) { const k = +b.dataset.k; E.actions[k][b.dataset.set] = fnow(); fix(E.actions[k], b.dataset.set); sel = k; changed(); }
+  else if (b.dataset.del !== undefined) { E.actions.splice(+b.dataset.del, 1); sel = -1; changed(); }
+  else if (b.dataset.play !== undefined) { const k = +b.dataset.play, a = E.actions[k]; sel = k; selLane = Math.max(0, laneOf(a)); showAct(a); acts(); tl(); seekF(a.f0); stopAt = a.f1; v.playbackRate = rate; v.play().catch(() => {}); $("#bplay").textContent = "Pause"; }
+});
+function showAct(a) { if (a.f0 < view[0] || a.f1 > view[1]) { const w = view[1] - view[0]; view = w >= a.f1 - a.f0 + 30 ? clampView(a.f0 - 0.15 * w, a.f0 + 0.85 * w) : clampView(a.f0 - 30, a.f1 + 30); } }
+$("#acts").addEventListener("change", e => {
+  const t = e.target, k = +t.dataset.k; if (isNaN(k)) return;
+  if (t.tagName === "SELECT" && t.dataset.lane) { const [h, o] = t.value.split("|"); E.actions[k].hand = h; E.actions[k].obj = o; delete E.actions[k].why; sel = k; selLane = Math.max(0, laneOf(E.actions[k])); changed(); return; }
+  if (t.tagName === "SELECT") { E.actions[k].label = t.value; delete E.actions[k].why; E.dirty = true; tl(); return; }
+  if (t.dataset.f) { E.actions[k][t.dataset.f] = Math.round(parseFloat(t.value || "0") * 30); fix(E.actions[k], t.dataset.f); sel = k; changed(); }
+});
+function fix(a, which) { const T = rec().T; a.f0 = Math.max(0, Math.min(T - 2, a.f0)); a.f1 = Math.max(1, Math.min(T - 1, a.f1)); if (a.f1 <= a.f0) { if (which === "f0") a.f1 = Math.min(T - 1, a.f0 + 1); else a.f0 = Math.max(0, a.f1 - 1); } delete a.why; }
+function laneActs(i) { const l = rec().lanes[i]; return E.actions.filter(a => lk(a.hand, a.obj) === lk(l.hand, l.obj)); }
+function split() {
+  const f = fnow(), l = rec().lanes[selLane], k = E.actions.findIndex(a => lk(a.hand, a.obj) === lk(l.hand, l.obj) && a.f0 < f && f < a.f1);
+  if (k < 0) { msg(`Move the playhead inside an action of the selected lane (${handName(l.hand)} · ${l.name}) to split it.`, "err"); return; }
+  const a = E.actions[k], b = { hand: a.hand, obj: a.obj, f0: f + 1, f1: a.f1, label: a.label }; a.f1 = f; delete a.why; E.actions.push(b); sel = E.actions.indexOf(b); changed(); msg("");
+}
+$("#bsplit").onclick = split;
+$("#badd").onclick = () => { const f = fnow(), T = rec().T, l = rec().lanes[selLane]; const a = { hand: l.hand, obj: l.obj, f0: Math.max(0, f - 15), f1: Math.min(T - 1, f + 15), label: "" };
+  E.actions.push(a); sel = E.actions.indexOf(a); changed(); msg(`Added to ${handName(l.hand)} · ${l.name}. Choose what it is in the table, and set its start and end.`, "ok"); };
+$("#breset").onclick = () => { E.actions = autoActs(rec()); sel = -1; E.dirty = true; sortActs(); acts(); tl(); };
+for (const [id, k] of [["#ftrack", "tracking"], ["#fmiss", "missing"], ["#funsure", "unsure"]]) $(id).onchange = e => { E.flags[k] = e.target.checked; E.dirty = true; };
+$("#note").oninput = e => { E.note = e.target.value; E.dirty = true; };
+
+function setHere(which) { if (sel < 0) { msg("Select an action first (click its block or its row).", "err"); return; } const a = E.actions[sel]; a[which] = fnow(); fix(a, which); changed(); }
+document.addEventListener("keydown", e => {
+  if (e.target.closest("input,select,textarea") || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === " ") { e.preventDefault(); play(); }
+  else if (e.key === "ArrowLeft") { e.preventDefault(); $("#bback").onclick(); }
+  else if (e.key === "ArrowRight") { e.preventDefault(); $("#bfwd").onclick(); }
+  else if (e.key === "s") split();
+  else if (e.key === "[") setHere("f0");
+  else if (e.key === "]") setHere("f1");
+  else if (e.key === "+" || e.key === "=") zoom(0.5);
+  else if (e.key === "-") zoom(2);
+});
+
+// ---- save
+function msg(t, k) { const m = $("#msg"); m.textContent = t; m.className = "msg" + (k ? " " + k : ""); }
+const sig = A => A.map(a => [a.hand, a.obj, a.f0, a.f1, a.label].join("/")).sort().join(";");
+let saving = false;
+$("#bsave").onclick = async () => {
+  if (saving) return;
+  if (!db) { msg("Saving is not available here (no database).", "err"); return; }
+  if (E.actions.some(a => !a.label)) { msg("Choose an action for every row first.", "err"); return; }
+  const c = rec();
+  for (const l of c.lanes) { const s = laneActs(c.lanes.indexOf(l)).sort((a, b) => a.f0 - b.f0);
+    if (s.some((a, k) => k && a.f0 <= s[k - 1].f1)) { msg(`Two actions overlap in ${handName(l.hand)} · ${l.name}: move a start or an end.`, "err"); return; } }
+  const body = { rec: c.id, ds: c.ds, actions: E.actions.map(a => ({ hand: a.hand, obj: a.obj, f0: a.f0, f1: a.f1, label: a.label })), flags: { ...E.flags }, note: E.note.slice(0, 400),
+    by: me || "", at: new Date().toISOString(), same_as_auto: sig(E.actions) === sig(autoActs(c)), T: c.T };
+  saving = true; $("#bsave").disabled = true; msg("Saving…");
+  try { await db.collection(`rounds/${D.round}/recordings`).doc(c.id).set(body); E.dirty = false; msg("Saved.", "ok"); next(); }
+  catch (e) { msg(e && e.code === "invalid_argument" ? "This account cannot save here: ask the owner to share the page with you as a Contributor." : "Could not save (" + ((e && e.code) || e) + "). Try again.", "err"); }
+  finally { saving = false; $("#bsave").disabled = !canWrite; }
+};
+function next() { const n = D.recs.length; for (let k = 1; k <= n; k++) { const i = (cur + k) % n; if (!saved[D.recs[i].id] && i !== cur) { open(i); return; } } msg("All recordings in this round are reviewed. Thank you!", "ok"); }
+$("#bskip").onclick = () => { E.dirty = false; open((cur + 1) % D.recs.length); };
+</script>
+</body>
+</html>

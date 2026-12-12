@@ -55,6 +55,20 @@
           "summary": "Carton: outline IoU 0.965 median, 49 of 49 windows certified, hinges within 0.03 cm. Tuck-end box (pushed around by the hands): IoU 0.952, 75 of 76 windows certified (the other within 5.7 % of its bound), hinges within 0.04 cm; its hidden tuck flap flips in the first 5 s (see Limits)."
         }
       ]
+    },
+    {
+      "id": "action-review",
+      "title": "Action Cut Review",
+      "description": "Where each hand action in HOT3D and OakInk2 recordings starts and ends, and what it is: whole recordings replayed with both hands and every object, the cut clips and proposed actions on one timeline per hand and object.",
+      "data": [
+        {
+          "id": "2026-12-11-rec3",
+          "label": "Round 3: 30 recordings (15 HOT3D, 15 OakInk2)",
+          "date": "2026-12-11",
+          "summary": "142 cut clips (43 with both hands on one object: hand-overs, and a pick-up followed by a two-hand turn), 157 proposed actions. “Only this clip's objects” plays one clip alone. View-only: reviews are saved on the claude.ai page.",
+          "path": "action-review/2026-12-11-rec3/"
+        }
+      ]
     }
   ]
 }
