@@ -18,13 +18,16 @@
 <script defer src="player.js?v=signals1"></script>
 <script defer src="comparisons.js?v=signals1"></script>
 <link rel="stylesheet" href="comparisons.css">
+<link rel="stylesheet" href="architecture.css">
+<script defer src="frames.js"></script>
+<script defer src="architecture.js"></script>
 </head>
 <body id="top">
 <header class="mast">
 <nav class="page">
 <a href="../../" class="home" aria-label="Computational Robotics website menu">
 <svg width="31" height="31" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="6" fill="#132e35"/><path fill="none" stroke="#9defbc" stroke-width="2" d="M5 24Q14 -9 27 24M9 24Q15 4 23 24M13 24Q16 16 19 24"/></svg>Computational Robotics</a>
-<div class="links"><a href="#replays">Replays</a><a href="#baseline">Baseline</a><a href="#round1">Round 1</a><a href="#round2">Round 2</a><a href="#data">Data ↓</a></div>
+<div class="links"><a href="#replays">Replays</a><a href="#baseline">Baseline</a><a href="#architecture">Policy</a><a href="#round1">Round 1</a><a href="#round2">Round 2</a><a href="#data">Data ↓</a></div>
 </nav>
 </header>
 <main class="page">
@@ -87,6 +90,7 @@
 <span><i class="marker ref"></i>Planned path</span><span><i class="marker"></i>Actual path</span><span><i class="marker goal"></i>Goal · 5 cm radius</span>
 </div><span id="mode">Drag to orbit · Focus player for Space · ← → to step</span></div>
 <div class="note" id="info" aria-live="polite"></div>
+<div class="scanLink"><span>The blue dots follow the pose estimate. The orange mesh follows MuJoCo.</span> <a href="#scan-frames">Trace the scan through PointNet →</a></div>
 <details class="expand"><summary>All six plans for this object and replay methodology</summary><section class="results">
 <div class="flex"><h2>Archived plan outcomes</h2><div class="score" id="summary"></div></div>
 <table aria-label="Plans, scan trials and original test outcomes by pose noise"><thead><tr>
@@ -109,6 +113,40 @@
 <div class="kicker">01 &nbsp; / &nbsp; Baseline</div>
 <h2>How the hand learns to track a plan</h2>
 <p class="lead">A planner specifies where the hand and object should move. At 30 Hz, a Sharpa Wave controller adjusts 22 finger targets and six wrist coordinates to keep the object on track through contact.</p>
+<section id="architecture" class="arch" aria-labelledby="archTitle">
+  <div id="inference" aria-hidden="true"></div>
+  <div id="scan-frames" aria-hidden="true"></div>
+  <div class="archHeader">
+    <div><div class="kicker">Baseline &nbsp; / &nbsp; Network diagram</div><h3 id="archTitle">Inside the policy</h3></div>
+    <div class="archTabs" role="group" aria-label="Diagram view">
+      <button type="button" data-mode="training" aria-pressed="true">Training</button>
+      <button type="button" data-mode="inference" aria-pressed="false">Inference</button>
+      <button type="button" data-mode="scan" aria-pressed="false">Scan frames</button>
+    </div>
+  </div>
+  <div id="archFlow">
+    <div class="archIntro"><span id="archSummary"></span><small>Select a block for details</small></div>
+    <div id="archMap" role="group" aria-label="Model components"></div>
+    <div class="archDetail" aria-live="polite"><strong id="archName"></strong><div id="archExplain"></div></div>
+  </div>
+  <section id="archScan" aria-label="Recorded scan coordinates" hidden>
+    <div class="traceCaption"><b>GSO 0656 · Plan 3 · Noise level 2</b><span>Released Soup3 · 30 Hz</span></div>
+    <div class="traceTools">
+      <button type="button" id="tracePlay">Play</button>
+      <input id="traceTime" type="range" min="0" max="296" value="158" aria-label="Scan frame">
+      <output for="traceTime" id="traceFrame"></output>
+    </div>
+    <div class="traceViews">
+      <div><h4>Object frame</h4><small>128 fixed samples</small><canvas id="localCloud" role="img" aria-label="Fixed samples in object coordinates"></canvas></div>
+      <div><h4>World frame</h4><small>Apply the estimated object pose</small><canvas id="worldCloud" role="img" aria-label="Estimated and true poses of the same scan in the world"></canvas></div>
+      <div><h4>Wrist frame</h4><small>Express points relative to the hand</small><canvas id="wristCloud" role="img" aria-label="Scan positions relative to the wrist"></canvas></div>
+    </div>
+    <div class="traceKey"><span><i></i>Policy scan</span><span><i></i>Same scan at the true pose</span><span id="poseOffset"></span></div>
+    <div class="traceFeature"><div><b>PointNet output</b><small>256 values per step</small></div><canvas id="traceFeatures" role="img" aria-label="The 128 maximum and 128 mean features for the current frame"></canvas></div>
+    <div class="archDetail"><strong>Why the dots move</strong><div>The 128 samples stay fixed on the scan. The pose estimate can drift, jitter or briefly freeze. At each step the actor gets wrist-frame coordinates and 64 scene slots. PointNet encodes all 192 rows again. The strip shows the recorded features, with positive values in green and negative values in purple. The replay camera only changes the view.</div></div>
+  </section>
+  <noscript>The actor maps 355 values and 192 points to 28 corrections. During training the critic estimates returns and the world model predicts the consequences of actions. At inference only the actor runs.</noscript>
+</section>
 <div class="spread">
 <div><h3>Training references</h3>
 <p>G5 draws on DexGraspNet 2.0 and ACRONYM objects. Network and synthesized grasps become approach, close, lift, carry, lower, release and retreat motions. Timing and collision checks make these plans feasible to attempt. The mix also includes simulated executions and random-object carries. In 3,327 entries, the simulator rescales the object along its axes to model shape errors.</p>
@@ -153,7 +191,8 @@
 <tr><th>Hand side, progress, remaining time and scan dimensions</th><td>6</td></tr>
 <tr><th>Gravity direction and wrist height</th><td>4</td></tr>
 </tbody></table>
-<p>The cloud contains 128 samples from the imperfect scan and 64 nearby scene points. Each row holds wrist-frame x, y and z coordinates and an object or scene flag. Empty scene slots use padding. PointNet summarizes these 192 rows in 256 features. The actor combines these with the vector to predict 22 finger corrections and six wrist corrections.</p>
+<p>The object scan contains 128 fixed samples. At every step, the estimated object pose places them in the world. The hand pose then expresses them in wrist coordinates, in units of 10 cm. The controller also selects 64 nearby scene points, with padding for empty slots. Each row contains x, y, z and an object or scene flag.</p>
+<p>PointNet runs again at every step. It pools the 192 rows into 128 maxima and 128 means. The actor combines these 256 features with the 355 values above to predict 22 finger corrections and six wrist corrections. <a href="#scan-frames">Inspect one recorded scan frame by frame.</a></p>
 <p>Training sometimes removes a region of the object cloud and duplicates remaining points. The object benchmark instead uses a fixed imperfect scan at an estimated pose. The full collision model and individual force vectors are hidden from the actor. A separate controller uses net force to limit wrist motion.</p>
 </details>
 <p>Trust region policy optimization (TRPO) combines two separately normalized gradients with equal weight. One uses generalized advantage estimation (GAE, λ = 0.7) on MuJoCo experience. The other uses eight imagined steps in an online world model. Policy parameters receive gradients through the first action only.</p>
@@ -170,7 +209,7 @@
 <section class="chapter" id="round1">
 <div class="kicker">02 &nbsp; / &nbsp; Exp-1 &nbsp; / &nbsp; Round 1</div>
 <h2>How far should the policy imagine?</h2>
-<p class="lead">Longer imagination gave the highest mean object scores. Extending the training loss to multiple predicted steps hurt performance. These are different changes to how the policy uses its model.</p>
+<p class="lead">Longer imagination gave the highest mean object scores. Training the one-step model recursively on four or eight predicted steps hurt performance. These are different changes to how the policy uses its model.</p>
 <div class="findings"><div><strong>81.3%</strong>32 steps led on objects. The 16-step version reached 81.0% and beat the matched control for all three seeds.</div><div><strong>−13.62 pp</strong>Four-step autoregressive loss produced the largest drop. Both multi-step losses fell below the control for all three seeds.</div></div>
 <p>We tested five ideas inspired by <a href="https://arxiv.org/abs/2610.28480">SuperMimic</a> inside the same TRPO trainer. The eight variants change one setting each, including a fixed-weight control for the adaptive rule. Every variant runs from G5 through both branches. All comparisons use matched seeds 17, 39 and 83.</p>
 <div class="board" data-round="1"></div>
