@@ -72,4 +72,9 @@ const experimentMethods={
   sort.onclick=()=>{const on=sort.getAttribute('aria-pressed')==='true';sort.setAttribute('aria-pressed',String(!on));sort.textContent=on?'Rank by score ↓':'Restore order ↺';draw()};
   draw();
  }
+ function revealInputs(){
+   if(location.hash==='#policy-inputs')document.getElementById('policy-inputs').open=true;
+ }
+ window.addEventListener('hashchange',revealInputs);
+ revealInputs();
 })();

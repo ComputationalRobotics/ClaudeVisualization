@@ -10,11 +10,13 @@
 <link rel="stylesheet" href="study.css">
 <script defer src="results.js"></script>
 <script defer src="case-index.js"></script>
-<script defer src="study.js"></script>
+<script defer src="study.js?v=inputs1"></script>
 <script defer src="three.min.js"></script>
 <script defer src="recordings.js"></script>
-<script defer src="player.js"></script>
-<script defer src="comparisons.js"></script>
+<link rel="stylesheet" href="signals.css">
+<script defer src="signals.js"></script>
+<script defer src="player.js?v=signals1"></script>
+<script defer src="comparisons.js?v=signals1"></script>
 <link rel="stylesheet" href="comparisons.css">
 </head>
 <body id="top">
@@ -52,6 +54,18 @@
 </div>
 </div>
 <section class="player" aria-label="Simulation playback">
+<div class="sensorBar">
+  <label><input type="checkbox" name="scan" checked><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path stroke="#027aa1" stroke-width="3.4" stroke-linecap="round" d="M3 5h.01M8 2.5h.01M13 5h.01M3 11h.01M8 8h.01M13 11h.01M8 13.5h.01"/></svg>Policy scan</label>
+  <label><input type="checkbox" name="force" checked><svg width="17" height="16" viewBox="0 0 17 16" aria-hidden="true"><path stroke="#bd235d" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M3 13 14 2H7M14 2v7"/><circle fill="#bd235d" cx="3" cy="13" r="2.5"/></svg>Contact forces</label>
+  <label><input type="checkbox" name="follow">Follow object</label>
+  <span class="sensorMessage" role="status" hidden>Sensor data unavailable. Reload to retry.</span>
+  <details><summary>How to read the overlays</summary>
+    <p><strong>Blue dots</strong> show the 128 object points in the actor’s observation, placed at the estimated pose. The scan is an imperfect, precomputed surface sample. A noisy estimate can drift, jump or freeze. The solid orange object follows the simulation. The 64 scene slots are padding in these single-object replays.</p>
+    <p><strong>Pink arrows</strong> start at contact points and show how the hand pushes the object. The display projects a 3D arrow of length 12 mm × √(force in newtons). A force along the viewing direction can look like a dot. Drag to rotate. Both overlays remain visible through surfaces.</p>
+    <p><strong>Net</strong> is the magnitude of the vector sum over hand–object contacts. Opposing forces can cancel. The count includes contacts with nonzero force. <strong>Strongest</strong> is the largest individual force. The chart tracks net force over time using a shared scale. Click the graph to seek or select the peak to inspect it.</p>
+    <p>Forces are sampled at 30 Hz, at the last of 12 physics substeps per control interval. Shorter peaks can be missed. We exclude table contacts from the arrows and chart. The five tip readings below the chart measure touch at the finger pads, including contact with other surfaces. The actor receives their log-transformed values. The individual contact vectors come from the simulator. <a href="#policy-inputs">See all policy inputs</a>.</p>
+  </details>
+</div>
 <div id="msg" role="status">Loading the hand and object…</div>
 <div class="scenes" id="scenes" hidden></div>
 <div class="playerControls">
@@ -85,7 +99,7 @@
 <p id="coverage"></p>
 <p>These are recorded MuJoCo simulations of the true test objects. The policy controls the hand from a planned motion, an imperfect scan and a pose estimate. The object moves through contact with the hand and table. The table shows the original benchmark results for the first noise draw at each level. The two displayed trials share a plan and differ in pose input. The number of scan passes counts successful rehearsals out of three for each plan.</p>
 <p>These examples come from new CPU runs of the released Soup3 policy. Motions and errors can differ from the original runs. Only trials that reproduced the benchmark verdict appear here. This table uses the original archive. The main comparison below uses a fresh evaluation for every policy. A successful trial ends less than 5 cm from the goal, with penetration at most 10 mm and no detected pass-through. Final rotation is reported separately and does not determine success.</p>
-<p>Both paths track the object's center of mass. The 5 cm ring projects the goal tolerance onto the table. Final error is measured in three dimensions. The phase label follows the planner's timeline, even if the hand misses the grasp. Two panels share elapsed time. The shorter trial stops at its final frame. The player interpolates joint and object poses recorded at 30 Hz. The display uses simplified surfaces. The MuJoCo simulation used the original collision models at 360 Hz. The evaluator uses the last sensor reading for final error, so the last rendered pose can differ slightly.</p>
+<p>Both paths track the object's center of mass. The 5 cm ring projects the goal tolerance onto the table. Final error is measured in three dimensions. The phase label follows the planner's timeline, even if the hand misses the grasp. Two panels share elapsed time. The shorter trial stops at its final frame. The player shows the recorded 30 Hz frames when overlays are active. The display uses simplified surfaces. MuJoCo used the original collision models at 360 Hz. Sensors are read before the final substep integrates the pose, so a small offset is possible.</p>
 <p>Level 1 adds pose bias, drift, jitter, velocity noise and dropped observations. Level 2 increases the noise. Exact pose still uses an imperfect object scan. </p>
 <p id="clips"></p>
 </div>
@@ -124,6 +138,24 @@
 </div>
 <div class="spread">
 <div><h3>How the baseline updates the policy</h3>
+<details class="expand" id="policy-inputs"><summary>What does the policy observe?</summary>
+<p>At 30 Hz the actor combines a 355-value vector with a point cloud. Most spatial quantities use the wrist frame.</p>
+<table class="plain"><caption>Actor vector in input order</caption>
+<thead><tr><th>Observation</th><th>Values</th></tr></thead><tbody>
+<tr><th>22 joint angles and speeds, wrist linear and angular velocity</th><td>50</td></tr>
+<tr><th>Estimated object position, orientation and velocities</th><td>15</td></tr>
+<tr><th>Current wrist and object tracking errors</th><td>12</td></tr>
+<tr><th>Wrist, fingers and object targets at +1, +2, +4, +8 and +16 frames</th><td>200</td></tr>
+<tr><th>Current and next target fingertip positions</th><td>30</td></tr>
+<tr><th>Next target contact flags</th><td>5</td></tr>
+<tr><th>Fingertip touch readings after log(1 + touch)</th><td>5</td></tr>
+<tr><th>Previous action</th><td>28</td></tr>
+<tr><th>Hand side, progress, remaining time and scan dimensions</th><td>6</td></tr>
+<tr><th>Gravity direction and wrist height</th><td>4</td></tr>
+</tbody></table>
+<p>The cloud contains 128 samples from the imperfect scan and 64 nearby scene points. Each row holds wrist-frame x, y and z coordinates and an object or scene flag. Empty scene slots use padding. PointNet summarizes these 192 rows in 256 features. The actor combines these with the vector to predict 22 finger corrections and six wrist corrections.</p>
+<p>Training sometimes removes a region of the object cloud and duplicates remaining points. The object benchmark instead uses a fixed imperfect scan at an estimated pose. The full collision model and individual force vectors are hidden from the actor. A separate controller uses net force to limit wrist motion.</p>
+</details>
 <p>Trust region policy optimization (TRPO) combines two separately normalized gradients with equal weight. One uses generalized advantage estimation (GAE, λ = 0.7) on MuJoCo experience. The other uses eight imagined steps in an online world model. Policy parameters receive gradients through the first action only.</p>
 <p>The model learns one-step transitions and rewards from the last four rollouts. Each policy update collects 2,048 environments × 128 steps. Each training stage starts a fresh world model. The actor learns under scan and pose noise, while the critic sees simulator state.</p>
 <details class="expand"><summary>Networks, loss and optimizer settings</summary><p>The actor combines PointNet shape features with proprioception, tracking error, object motion and reference frames 1, 2, 4, 8 and 16 steps ahead. Its hidden widths are 1,024, 1,024 and 512. The world model has four layers of width 2,048. It warms up with 1,500 batches of 4,096 samples, then fits 150 batches per update.</p><p>The reward favors object pose tracking, wrist and fingertip alignment and a clean release. It penalizes action changes, force, effort and penetration. TRPO uses 30 conjugate-gradient iterations, a KL budget of 0.2, backtracking and fixed policy standard deviation 0.02. The separate critic fits GAE (λ = 0.95) returns over four epochs.</p></details>
@@ -203,6 +235,8 @@
 </div></div>
 </section>
 <footer>
+<h3>Replay validation</h3>
+<p>We reran 260 distinct MuJoCo trajectories to recover the policy observations and contact forces. All 73,418 recorded frames reproduced the saved hand and object poses. We checked the scan against the actor’s point input and the sum of hand contact vectors against MuJoCo’s net force sensor. Some comparisons reuse the same TRPO failure.</p>
 <h3>Data and rendering credits</h3>
 <p>GeneralDexTrack v2 · Exp-1, 27 December 2026. The 54 released-policy examples and 141 matched Exp-1 pairs use simplified meshes from <a href="https://goo.gle/scanned-objects">Google Scanned Objects</a> by Google Research (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), and simplified <a href="https://github.com/google-deepmind/mujoco_menagerie/tree/main/sharpa_wave">Sharpa Wave</a> geometry from MuJoCo Menagerie (Apache 2.0). Three.js r160 renders recorded poses in your browser. <a href="licenses.txt">License notices</a>.</p>
 <p>All other datasets appear as aggregate results or descriptions only. Their respective source terms apply. No human recordings or training meshes are distributed here.</p>

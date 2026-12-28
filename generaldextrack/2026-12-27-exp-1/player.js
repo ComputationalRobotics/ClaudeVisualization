@@ -27,7 +27,8 @@ const createReplayPlayer = (() => {
    return g;
  }
  const handReady=Promise.all(Object.entries(hand.store).map(async ([k,d])=>[k,await geometry(d)])).then(Object.fromEntries);
- async function trial(t){
+ async function trial(t,objectId){
+   const recording=replaySignals.decode(objectId,t,unpack).catch(e=>{console.warn(e);return null});
    const raw=new Int16Array(await unpack(t.b)), result=new Float32Array(raw.length);
    if(raw.length!==frameSize*t.n)throw new Error('The recorded motion is incomplete.');
    for(let c=0;c<frameSize;c++){
@@ -39,7 +40,7 @@ const createReplayPlayer = (() => {
    }
    let ref=[],actual=[];
    for(let f=0;f<t.n;f++){ref.push(vOf(result,frameSize*f+36));actual.push(vOf(result,frameSize*f+39))}
-   return {...t,ref,actual,values:result};
+   return {...t,ref,actual,values:result,sensed:await recording};
  }
  const silver=new T.MeshStandardMaterial({color:0xd2dae2,roughness:.42,metalness:.22,side:T.DoubleSide});
  const pad=new T.MeshStandardMaterial({color:0x24b7aa,roughness:.68,metalness:.02,side:T.DoubleSide});
@@ -129,6 +130,7 @@ const createReplayPlayer = (() => {
  let rev=0,frame=0,limit=0,playing=false,stamp=0,raf=0,rotateX=0,tilt=0,zoom=1;
  let needs=true, lastFrame=-5, objectMesh=null;
  let renderers=[],panels=[],lastObj=null, mode3D=null;
+ const layers=replaySignals.mount(root,adjust,jump);
  function bounds(s){
     const az=s.phi+rotateX,el=lim(.50+tilt,.06,1.52),A=s.width/s.height;
     const eye=new V(Math.cos(az)*Math.cos(el),Math.sin(az)*Math.cos(el),Math.sin(el));
@@ -239,17 +241,26 @@ const createReplayPlayer = (() => {
      const s=panels[0],old=s.bounds;s.bounds=old.concat(panels[1].bounds);
      bs[0]=bs[1]=bounds(s);s.bounds=old;
    }
-   panels.forEach((p,i)=>positionCamera(p,bs[i],bs[i].span));requestDraw();
+    panels.forEach((p,i)=>{
+      p.framing=bs[i];
+      positionCamera(p,p.framing,p.framing.span);
+    });
+    requestDraw();
  }
- function resetView(){zoom=1;tilt=rotateX=0;adjust()}
+ function resetView(){layers.follow.checked=false;zoom=1;tilt=rotateX=0;adjust()}
  function draw(s){
-   const t=s.t,f=Math.min(frame,t.n-1),i=Math.floor(f);
+   const t=s.t,now=Math.min(frame,t.n-1),f=layers.active()?Math.floor(now):now,i=Math.floor(f);
    updatePose(s,f);
+   if(layers.follow.checked){
+     const close=layers.closeUp(s,i);
+     positionCamera(s,{...s.framing,target:close.target},close.span);
+   }
    const phase=t.ph.reduce((v,a)=>a[0]<=i?a[1]:v,'approach');
    const label=f>=t.n-1?'Finished':phase[0].toUpperCase()+phase.slice(1);
    s.phase.textContent=(preview?'Preview  ·  ':'')+label+'   ·   '+(f/30).toFixed(1)+' s';
    s.paths.visible=$('paths').checked;s.trace.g.setDrawRange(0,s.trace.stop[i]);
    if(s.renderer)s.renderer.render(s.scene,s.camera);else projected(s,i);
+   layers.paint(s,i);
  }
 
 
@@ -373,16 +384,17 @@ const createReplayPlayer = (() => {
    const seq=rev, msg=$('msg'), scenes=$('scenes');
    const isNew=lastObj!==objectId;
    try{
-     const [geos,mesh,runs]=await Promise.all([handReady,isNew?geometry(meshData):objectMesh,Promise.all(clips.map(trial))]);
+     const [geos,mesh,runs]=await Promise.all([handReady,isNew?geometry(meshData):objectMesh,Promise.all(clips.map(t=>trial(t,objectId)))]);
      if(seq!==rev){if(isNew)mesh.dispose();return}
      panels.forEach(dispose);panels=[];
      if(isNew){if(objectMesh)objectMesh.dispose();objectMesh=mesh;lastObj=objectId}
      panels=runs.map((t,i)=>scene({...t,objectName},i,mesh,geos));
+     layers.prepare(panels);
      renderers.forEach((p,i)=>p.el.hidden=i>=panels.length);
      scenes.classList.toggle('one',panels.length===1);
      limit=Math.max(...runs.map(t=>t.n-1));scrub.max=limit;onLoad(runs);
      preview=!autoplay;
-     frame=preview?(previewFrame??Math.round(limit*.63)):0;
+     frame=preview?lim(previewFrame??Math.round(limit*.63),0,limit):0;
      scrub.disabled=false;play.disabled=false;
      play.title=preview?'Play from the beginning':'Play or pause';msg.hidden=true;scenes.hidden=false;zoom=1;rotateX=tilt=0;resize();clock();
      if(autoplay)setPlaying(true);
@@ -402,6 +414,9 @@ const createReplayPlayer = (() => {
 (() => {
  const $=id=>document.getElementById(id), data=recordedPairs;
  const viewer=createReplayPlayer($('replays'));
+ const params=new URLSearchParams(location.search);
+ let initial=params.has('frame')&&/^\d+$/.test(params.get('frame'))?Number(params.get('frame')):null;
+ if(params.get('follow')==='1')$('replays').querySelector('[name=follow]').checked=true;
  let row,current=[];
  const labels=['Exact pose','Noise level 1','Noise level 2'];
  const index=new Map(data.map(x=>[x[0],x])), groups=new Map();
@@ -487,7 +502,8 @@ const createReplayPlayer = (() => {
    const clips=pick.value==='pair'?current.slice(0,2):[current[Number(pick.value)]];
    table();describe(clips);
 
-   viewer.show(row[0],row[2],row[6],clips,autoplay);
+   viewer.show(row[0],row[2],row[6],clips,autoplay,initial);
+   initial=null;
  }
  function change(){
    row=index.get(sel.value);current=row[5][Number(policy.value)];

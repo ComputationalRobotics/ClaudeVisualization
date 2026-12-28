@@ -116,8 +116,8 @@
         const [base,variant]=await Promise.all([load('control'),load(arm)]);
         if(request!==version)return;
         const common={p:c.p,l:c.l};
-        const left={...base[c.base],...common,policy:'Original TRPO'};
-        const right={...variant[c.variant],...common,policy:name};
+        const left={...base[c.base],...common,policy:'Original TRPO',signalKey:'control-'+c.base};
+        const right={...variant[c.variant],...common,policy:name,signalKey:arm+'-'+c.variant};
         if(left.ok!==0||right.ok!==1||left.n!==right.n)throw new Error('Invalid replay pair');
         const mesh=shapes.get(c.obj)||pairMedia.shapes[c.obj];
         await viewer.show(c.obj,'GSO '+c.obj.slice(3),mesh,[left,right],false,c.focus);

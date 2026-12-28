@@ -1,0 +1,40 @@
+.sensorBar{background:#f4f8f7;padding:8px 16px;display:flex;align-items:center;flex-wrap:wrap;gap:2px 22px;font-size:13px;border-bottom:1px solid var(--line)}
+.sensorBar label{display:inline-flex;gap:6px;align-items:center;cursor:pointer;min-height:31px;font-weight:580}
+.sensorBar input[name=scan]{accent-color:#027aa1}
+.sensorBar input[name=force]{accent-color:#bd235d}
+.sensorBar details{margin:0 0 0 auto;font-size:13px;max-width:100%}
+.sensorBar details[open]{width:100%;padding:6px 0}
+.sensorBar details p{max-width:106ch}
+.sensorBar summary{font-size:13px;font-weight:550;color:#395456}
+.readings{position:absolute;inset:0;pointer-events:none;width:100%;height:100%;fill:none;stroke-linejoin:round;stroke-linecap:round}
+.view .hud,.view .phase{z-index:1}
+.readings .near,.readings .far{stroke:#4ae7ff;stroke-width:4.25;filter:drop-shadow(0 0 1px #032858) drop-shadow(0 0 .65px #032858)}
+.readings .far{opacity:.62;stroke-width:3.1;stroke:#91d7ff}
+.readings .arrows .rim{stroke:#4d142d;stroke-width:5.1}
+.readings .arrows .shaft{stroke:#ff77a7;stroke-width:2.6}
+.readings .arrows circle{fill:#fff1f5;stroke:#b10046;stroke-width:1.8}
+.forceMetrics{border-bottom:1px solid var(--line);padding:9px 16px 7px;background:#fffbfc}
+.loadRow,.forcePlot{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:12.5px;color:#624e58;line-height:1.45;flex-wrap:wrap}
+.loadRow b{color:#6e1740;font-size:14px;letter-spacing:-.015em}
+.forcePlot{margin-top:4px;gap:10px}
+.forcePlot .plotSeek{flex:1;position:relative;display:block;background:none;border:0;padding:0;height:38px;min-height:0;min-width:64px;cursor:crosshair}
+.forcePlot .plotSeek svg{width:100%;height:100%;display:block;stroke:none;fill:none;overflow:visible}
+.loadLine{stroke:#b02460;stroke-width:1.5;vector-effect:non-scaling-stroke}
+.loadFill{fill:#f8d6e5}
+.forcePlot i{position:absolute;top:3px;bottom:1px;left:0;width:2px;background:#321a25}
+.forcePlot .forcePeak{background:transparent;padding:3px 0;font-size:12px;color:#92204a;min-height:32px;border:0}
+.forcePlot .forcePeak:hover{text-decoration:underline}
+.fingertips{display:none;gap:3px 9px;justify-content:space-between;flex-wrap:wrap;font-size:11px;color:#644958;margin-top:4px}
+.player:has(.sensorBar details[open]) .fingertips{display:flex}
+.sensorMessage{color:#963b20}
+@media(max-width:900px){
+ .sensorBar{padding:7px 11px;gap:0 15px}.sensorBar details{margin-left:0}
+ .forceMetrics{padding:7px 10px}.loadRow,.loadRow b{font-size:12px}
+}
+@media(max-width:460px){
+ .sensorBar{display:grid;grid-template-columns:auto auto;gap:0 5px;font-size:12px}
+ .sensorBar details[open]{grid-column:1/-1}.sensorBar summary{font-size:11px}
+ .sensorBar label{gap:4px}.forcePlot .plotSeek{height:28px}
+ .loadRow{column-gap:5px;font-size:11px}.loadRow b{font-size:11.7px}
+ .readings .near{stroke-width:3.3}.readings .far{stroke-width:2.6}
+}
