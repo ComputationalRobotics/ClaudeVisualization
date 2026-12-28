@@ -1,0 +1,454 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Online pose of an opening laptop</title>
+<style>
+[hidden] { display: none !important; }
+body { margin: 0; }
+:root {
+  color-scheme: light;
+  --bg: #f6f6f4; --surface: #fcfcfb; --line: #e3e2de; --grid: #ecebe7;
+  --ink: #0b0b0b; --ink2: #52514e; --ink3: #7a7975;
+  --ours: #2a78d6; --m6d: #eb6834; --moge: #1baf7a; --ref: #8a8984;
+  --accent-bg: #e8f1fc;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #121211; --surface: #1a1a19; --line: #33332f; --grid: #262624;
+    --ink: #f0efec; --ink2: #c3c2b7; --ink3: #93928a;
+    --ours: #3987e5; --m6d: #d95926; --moge: #199e70; --ref: #9a9992;
+    --accent-bg: #1d2a3b;
+  }
+}
+body { background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 1240px; margin: 0 auto; padding: 18px 20px 60px; }
+a { color: var(--ours); }
+.back { font-size: 13px; color: var(--ink2); text-decoration: none; }
+h1 { font-size: 26px; margin: 6px 0 4px; letter-spacing: -0.01em; }
+h2 { font-size: 18px; margin: 34px 0 8px; }
+.lead { color: var(--ink2); max-width: 900px; margin: 0 0 16px; }
+.tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 14px 0 20px; }
+.tile { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+.tile .k { font-size: 13px; color: var(--ink2); }
+.tile .v { font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.tile .s { font-size: 12.5px; color: var(--ink3); }
+.seqs { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 14px; }
+.seqs button { font: inherit; font-size: 13.5px; border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+  border-radius: 8px; padding: 6px 10px; cursor: pointer; text-align: left; line-height: 1.25; }
+.seqs button small { display: block; color: var(--ink3); font-size: 11.5px; }
+.seqs button[aria-pressed="true"] { border-color: var(--ours); background: var(--accent-bg); }
+.panels { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px; min-width: 0; }
+.panel h3 { font-size: 14px; margin: 0 0 6px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.stage { position: relative; aspect-ratio: 4 / 3; background: #111; border-radius: 6px; overflow: hidden; }
+.stage video, .stage canvas { width: 100%; height: 100%; display: block; object-fit: contain; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; }
+.seg button { font: inherit; font-size: 12.5px; border: 0; background: transparent; color: var(--ink2); padding: 3px 9px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--accent-bg); color: var(--ink); font-weight: 600; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12.5px; color: var(--ink2); margin-top: 7px; }
+.sw { display: inline-block; width: 14px; height: 10px; border-radius: 2px; vertical-align: -1px; margin-right: 5px; }
+.swl { display: inline-block; width: 16px; height: 0; border-top: 2px solid; vertical-align: 3px; margin-right: 5px; }
+.controls { display: flex; align-items: center; gap: 10px; margin: 10px 0 4px; }
+.controls button { font: inherit; font-size: 13px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 7px; padding: 4px 12px; cursor: pointer; min-width: 70px; }
+.controls input[type=range] { flex: 1; accent-color: var(--ours); }
+.controls .time { font-size: 12.5px; color: var(--ink2); font-variant-numeric: tabular-nums; min-width: 150px; text-align: right; }
+.seqnote { font-size: 13.5px; color: var(--ink2); margin: 2px 0 0; min-height: 1.5em; }
+.charts { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+.chart { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px 6px; position: relative; }
+.chart .t { font-size: 13.5px; font-weight: 600; margin: 0; }
+.chart .n { font-size: 12px; color: var(--ink3); margin: 0 0 2px; }
+.chart svg { width: 100%; height: auto; display: block; overflow: visible; }
+.chart svg text { fill: var(--ink3); font-size: 11px; font-variant-numeric: tabular-nums; }
+.tip { position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--line); border-radius: 6px;
+  padding: 5px 8px; font-size: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.12); white-space: nowrap; z-index: 3; color: var(--ink); }
+.tip b { font-variant-numeric: tabular-nums; }
+table { border-collapse: collapse; font-size: 13.5px; width: 100%; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+th, td { padding: 6px 9px; border-bottom: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; }
+th { font-weight: 600; color: var(--ink2); font-size: 12.5px; background: var(--bg); vertical-align: bottom; }
+td:first-child, th:first-child { text-align: left; }
+tr.best td { font-weight: 600; }
+#seqtable tbody tr { cursor: pointer; }
+#seqtable tbody tr:hover { background: var(--accent-bg); }
+#seqtable tbody tr.cur td:first-child { box-shadow: inset 3px 0 0 var(--ours); }
+.wrap { overflow-x: auto; }
+.note { font-size: 13px; color: var(--ink3); margin: 6px 0 0; }
+ol, ul { padding-left: 20px; max-width: 940px; }
+li { margin: 3px 0; }
+.credits { font-size: 12.5px; color: var(--ink3); margin-top: 40px; border-top: 1px solid var(--line); padding-top: 12px; }
+@media (max-width: 860px) { .panels, .charts { grid-template-columns: 1fr; } .tiles { grid-template-columns: 1fr 1fr; } }
+</style>
+</head>
+<body>
+<main>
+<a class="back" href="../../">&larr; All websites</a>
+<h1>Online pose of an opening laptop</h1>
+<p class="lead">A person opens, closes and moves a laptop in front of an RGB camera. Frame by frame, using only past frames,
+the method tracks the laptop's base, its lid and the camera. It is given the camera intrinsics, the meshes of the two parts,
+the hinge axis and the pose in the first frame. Ground truth comes from motion capture (RBO dataset, 8 laptop sequences).</p>
+
+<div class="tiles">
+  <div class="tile"><div class="k">Base rotation error</div><div class="v">2.8&deg;</div><div class="s">per-part Metric6D: 21.5&deg; (fails on 3 of 8)</div></div>
+  <div class="tile"><div class="k">Lid rotation error</div><div class="v">4.3&deg;</div><div class="s">per-part Metric6D: 5.9&deg;</div></div>
+  <div class="tile"><div class="k">Opening-angle error</div><div class="v">3.3&deg;</div><div class="s">median 2.9&deg;; per-part Metric6D: 24.3&deg;</div></div>
+  <div class="tile"><div class="k">Still-camera drift, RGB only</div><div class="v">7&nbsp;mm</div><div class="s">40 mm without the per-frame depth scale</div></div>
+</div>
+<p class="note" style="margin-top:-10px">Means over all frames of the 8 sequences. Rotation errors are of each part's pose relative to the camera.</p>
+
+<h2>Sequences</h2>
+<div class="seqs" id="seqs"></div>
+
+<div class="panels">
+  <div class="panel">
+    <h3><span>Camera view (cropped around the laptop)</span>
+      <span class="seg" id="method"><button data-v="ours" aria-pressed="true">Ours: whole laptop</button><button data-v="m6d" aria-pressed="false">Per-part Metric6D</button></span></h3>
+    <div class="stage"><video id="vid" muted playsinline preload="auto"></video></div>
+    <div class="legend">
+      <span><span class="sw" id="fillsw" style="background:#2a78d6;opacity:.75"></span><span id="filllab">Estimate (ours)</span></span>
+      <span><span class="sw" style="background:#fff;border:1px solid #222"></span>Ground truth outline (motion capture)</span>
+    </div>
+  </div>
+  <div class="panel">
+    <h3><span>3D, world = first camera frame (metres)</span>
+      <span class="seg" id="gtt"><button data-v="1" aria-pressed="true">Show ground truth</button><button data-v="0" aria-pressed="false">Hide</button></span></h3>
+    <div class="stage" id="stage3d"><canvas id="c3d"></canvas></div>
+    <div class="legend">
+      <span><span class="sw" style="background:#c9c3b6"></span>Laptop, our estimate (textured mesh)</span>
+      <span><span class="sw" style="background:#fff;opacity:.5;border:1px solid #888"></span>Laptop, ground truth</span>
+      <span><span class="swl" style="border-color:var(--ours)"></span>Our camera and path</span>
+      <span><span class="swl" style="border-color:var(--ref)"></span>True camera and path</span>
+    </div>
+  </div>
+</div>
+<div class="controls">
+  <button id="play">Play</button>
+  <input type="range" id="scrub" min="0" max="100" value="0" step="1" aria-label="Frame">
+  <span class="seg" id="speed"><button data-v="0.5" aria-pressed="false">0.5&times;</button><button data-v="1" aria-pressed="true">1&times;</button></span>
+  <span class="time" id="time"></span>
+</div>
+<p class="seqnote" id="seqnote"></p>
+
+<div class="charts">
+  <div class="chart" id="ch-open"></div>
+  <div class="chart" id="ch-cam"></div>
+  <div class="chart" id="ch-base"></div>
+  <div class="chart" id="ch-lid"></div>
+</div>
+<p class="note">Hover a chart to read values; click it to jump the video there. Rotation-error charts stop at 30&deg;; larger errors are drawn at the top edge.</p>
+
+<h2>All sequences</h2>
+<div class="wrap"><table id="seqtable">
+<thead><tr><th rowspan="2">Sequence</th><th rowspan="2">Camera</th><th rowspan="2">Frames</th>
+<th colspan="3">Ours, rotation error (&deg;)</th><th colspan="3">Per-part Metric6D (&deg;)</th><th colspan="3">Camera position error (mm)</th></tr>
+<tr><th>base</th><th>lid</th><th>opening</th><th>base</th><th>lid</th><th>opening</th><th>MoGe</th><th>MoGe + scale</th><th>sensor depth</th></tr></thead>
+<tbody></tbody></table></div>
+<p class="note">Camera error is the distance between our camera centre and the true one, root mean square over frames, with no alignment
+(world = first camera, metric). For still cameras it is pure drift. Click a row to open the sequence.</p>
+
+<h2>How it works</h2>
+<ol>
+  <li><b>Render the whole laptop.</b> Both parts are rendered together, with the lid at the predicted opening angle. A closed lid then
+    covers the keyboard, as it does in the image. Metric6D's render-and-match step runs on this render.</li>
+  <li><b>One hinge-coupled solve per frame.</b> Each match is assigned to the base or the lid. A robust least-squares fit then solves
+    the base pose (6 numbers) and the opening angle (1 number) together. This replaces Metric6D's per-part PnP.</li>
+  <li><b>Arm filter and angle prediction.</b> Matches that fall on the person (fast streaming person mask) are dropped. The next
+    opening angle is predicted from the last two (damped constant velocity).</li>
+  <li><b>Camera.</b> Online XM on background point tracks (Track-On-R), lifted to 3D with MoGe-2 depth, over a two-frame window.
+    XM also solves one depth-scale number per frame.</li>
+</ol>
+<p><b>Why per-part tracking fails.</b> In laptop05, 06 and 10 the laptop starts closed. Tracked alone, the base is rendered with
+its keyboard showing, but in the image the keyboard is under the lid. The base's matches land on the lid, and the base is lost
+once the lid opens. Pick one of those sequences and switch the video to "Per-part Metric6D" to see it.</p>
+<p><b>Why the per-frame depth scale helps.</b> MoGe's depth of the background shifts by 10&ndash;15&nbsp;% when the person enters
+the view. With a still camera there is no parallax, so the solver reads the shift as camera motion. One scale unknown per frame
+absorbs it.</p>
+
+<h2>Summary over the 8 sequences</h2>
+<div class="wrap"><table>
+<thead><tr><th>Laptop pose in the camera (mean over all frames)</th><th>Base rotation (&deg;)</th><th>Lid rotation (&deg;)</th><th>Opening angle (&deg;)</th><th>Frames with opening error &lt; 5&deg;</th><th>Sequences failed</th></tr></thead>
+<tbody>
+<tr><td>Metric6D, each part separately</td><td>21.5</td><td>5.9</td><td>24.3</td><td>44&nbsp;%</td><td>3 (05, 06, 10)</td></tr>
+<tr><td>XM, each part separately</td><td>21.5</td><td>6.8</td><td>25.3</td><td>40&nbsp;%</td><td>4 (04, 05, 06, 10)</td></tr>
+<tr><td>Hinge fit on the per-part matches</td><td>21.0</td><td>5.0</td><td>23.1</td><td>54&nbsp;%</td><td>3 (05, 06, 10)</td></tr>
+<tr><td>Whole-laptop rendering + hinge solve</td><td>7.0</td><td>16.6</td><td>14.8</td><td>66&nbsp;%</td><td>2 (06, 13)</td></tr>
+<tr class="best"><td>+ arm filter + faster angle prediction (shown above)</td><td>2.8</td><td>4.3</td><td>3.3</td><td>77&nbsp;%</td><td>0</td></tr>
+</tbody></table></div>
+<p class="note">A sequence fails when its mean base or lid rotation error is above 15&deg;.</p>
+
+<div class="wrap" style="margin-top:14px"><table>
+<thead><tr><th rowspan="2">Camera and laptop in the world (first camera frame, metric, no alignment)</th><th>7 still cameras</th><th colspan="3">laptop11 (camera moves 0.83 m)</th><th colspan="2">Laptop in the world, all 8</th></tr>
+<tr><th>drift (mm)</th><th>error (mm)</th><th>after similarity fit (mm)</th><th>rotation (&deg;)</th><th>base (&deg; / mm)</th><th>lid (&deg; / mm)</th></tr></thead>
+<tbody>
+<tr><td>MoGe depth</td><td>40.3</td><td>44.4</td><td>14.2</td><td>1.06</td><td>2.9 / 46</td><td>4.5 / 42</td></tr>
+<tr class="best"><td>MoGe depth + per-frame scale (shown above)</td><td>7.3</td><td>45.9</td><td>13.6</td><td>1.13</td><td>2.8 / 31</td><td>4.3 / 28</td></tr>
+<tr><td>MoGe depth + per-frame scale, 8-frame window</td><td>18.5</td><td>48.3</td><td>18.6</td><td>1.17</td><td>2.9 / 33</td><td>4.3 / 30</td></tr>
+<tr><td>Depth sensor (RGB-D reference)</td><td>2.1</td><td>8.9</td><td>5.7</td><td>0.33</td><td>2.7 / 26</td><td>4.3 / 23</td></tr>
+</tbody></table></div>
+<p class="note">On laptop11, RGB-only comes out about 30&nbsp;% too large in scale under every solver setting tried; the cause is
+MoGe's depth error, not the solver. The per-frame scale also helps the earlier 24 HOT3D clips: camera 20.5 &rarr; 17.6&nbsp;mm,
+object position median 16.3 &rarr; 13.1&nbsp;mm.</p>
+
+<h2>Limits</h2>
+<ul>
+  <li>The arm filter and the faster angle prediction were chosen after seeing failures on these same 8 sequences; nothing was held out.</li>
+  <li>The ground truth is only good to about 1&ndash;4&deg; on the hinge. It also seems to place the camera about 2&nbsp;cm off along
+    its viewing direction: the depth sensor and our estimates both put the laptop 2&nbsp;cm farther than the ground truth. Position
+    errors of about 2&nbsp;cm are therefore mostly the ground truth's.</li>
+  <li>Only laptop11 has a moving camera, so the moving-camera result rests on one clip.</li>
+  <li>The hinge solve inside the tracker is a local optimiser, not XM; XM solves the camera.</li>
+  <li>Measured separately, the parts add up to about 100&ndash;120&nbsp;ms per frame (8&ndash;10&nbsp;Hz): person mask 16, background
+    tracks 24, MoGe 25, laptop tracker 27&ndash;47 (17 of it unoptimised Python), XM camera 7&ndash;9. They were not run as one live process.</li>
+</ul>
+
+<div class="credits">Data: RBO dataset of articulated objects and interactions (Mart&iacute;n-Mart&iacute;n, Eppner and Brock, IJRR 2019),
+CC BY 4.0, Zenodo record 1036660. Frames are cropped around the laptop and overlaid with our estimates. Pose method built on
+Metric6D (render-and-match tracker) and XM. Page made 2026-12-28.</div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const vid = $("#vid"), scrub = $("#scrub");
+let INDEX = [], D = null, method = "ours", showGT = true, frame = 0;
+const NOTES = {
+  laptop04: "Still camera. The laptop is moved on the table, opened and closed.",
+  laptop05: "Still camera. Starts closed: per-part Metric6D loses the base once the lid opens.",
+  laptop06: "Still camera. Starts closed, and the arm covers the laptop: per-part Metric6D loses the base.",
+  laptop07: "Still camera. The laptop is turned and the lid opened.",
+  laptop10: "Still camera, cluttered table. Starts closed: per-part Metric6D loses the base.",
+  laptop11: "The only sequence with a moving camera (0.83 m path). RGB-only camera scale is about 30 % too large here.",
+  laptop12: "Still camera. Lid closed and reopened.",
+  laptop13: "Still camera, patterned cloth. Fast opening (about 3\u00b0 per frame)."
+};
+const f1 = x => (x == null ? "\u2013" : x.toFixed(1));
+
+// ---------------- sequence list + table ----------------
+function buildLists() {
+  const box = $("#seqs"), tb = $("#seqtable tbody");
+  for (const r of INDEX) {
+    const b = document.createElement("button");
+    b.dataset.seq = r.seq; b.setAttribute("aria-pressed", "false");
+    b.innerHTML = `${r.seq}<small>${r.moving ? "moving camera" : "still camera"} \u00b7 ${r.T} frames</small>`;
+    b.onclick = () => load(r.seq);
+    box.appendChild(b);
+    const s = r.summ, tr = document.createElement("tr");
+    tr.dataset.seq = r.seq;
+    tr.innerHTML = `<td>${r.seq}</td><td>${r.moving ? "moving" : "still"}</td><td>${r.T}</td>` +
+      [s.ours.base, s.ours.lid, s.ours.hinge, s.m6d.base, s.m6d.lid, s.m6d.hinge, s.cam.moge, s.cam.xs, s.cam.sensor].map(v => `<td>${f1(v)}</td>`).join("");
+    tr.onclick = () => { load(r.seq); window.scrollTo({ top: box.getBoundingClientRect().top + scrollY - 10, behavior: "smooth" }); };
+    tb.appendChild(tr);
+  }
+}
+
+// ---------------- charts ----------------
+const CW = 560, CH = 190, PL = 38, PR = 10, PT = 8, PB = 24;
+function makeChart(el, cfg) {
+  const { title, note, series, ymin, ymax, unit } = cfg;
+  const t = D.t, T = D.T, x = i => PL + (CW - PL - PR) * t[i] / t[T - 1];
+  const y = v => PT + (CH - PT - PB) * (1 - (Math.min(Math.max(v, ymin), ymax) - ymin) / (ymax - ymin));
+  const legend = series.map(s => `<span><span class="swl" style="border-color:${s.color};${s.dash ? "border-top-style:dashed" : ""}"></span>${s.label}</span>`).join("");
+  let g = "";
+  const step = niceStep((ymax - ymin) / 4);
+  for (let v = Math.ceil(ymin / step) * step; v <= ymax + 1e-9; v += step)
+    g += `<line x1="${PL}" x2="${CW - PR}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${PL - 5}" y="${y(v) + 3.5}" text-anchor="end">${+v.toFixed(1)}</text>`;
+  const tstep = t[T - 1] > 7 ? 2 : 1;
+  for (let s = 0; s <= t[T - 1] + 1e-9; s += tstep) {
+    const xx = PL + (CW - PL - PR) * s / t[T - 1];
+    g += `<text x="${xx}" y="${CH - 6}" text-anchor="middle">${s}s</text>`;
+  }
+  g += `<line x1="${PL}" x2="${CW - PR}" y1="${CH - PB}" y2="${CH - PB}" stroke="var(--line)"/>`;
+  const paths = series.map(s => {
+    let d = "";
+    for (let i = 0; i < T; i++) { const v = s.values[i]; if (v == null) continue; d += (d ? "L" : "M") + x(i).toFixed(1) + "," + y(v).toFixed(1); }
+    return `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round" ${s.dash ? 'stroke-dasharray="5 4"' : ""}/>`;
+  }).join("");
+  el.innerHTML = `<p class="t">${title}</p><p class="n">${note || ""}</p><div class="legend" style="margin:0 0 4px">${legend}</div>
+    <svg viewBox="0 0 ${CW} ${CH}" role="img" aria-label="${title}">${g}${paths}
+    <line class="ph" x1="0" x2="0" y1="${PT}" y2="${CH - PB}" stroke="var(--ink2)" stroke-width="1"/>
+    <line class="hv" x1="0" x2="0" y1="${PT}" y2="${CH - PB}" stroke="var(--ink3)" stroke-dasharray="2 3" visibility="hidden"/>
+    ${series.map((s, k) => `<circle class="dot${k}" r="4" fill="${s.color}" stroke="var(--surface)" stroke-width="2" visibility="hidden"/>`).join("")}
+    <rect x="${PL}" y="0" width="${CW - PL - PR}" height="${CH - PB}" fill="transparent" class="hit"/></svg>
+    <div class="tip" hidden></div>`;
+  const svg = el.querySelector("svg"), tip = el.querySelector(".tip"), hv = el.querySelector(".hv");
+  const idxAt = ev => {
+    const p = svg.createSVGPoint(); p.x = ev.clientX; p.y = ev.clientY;
+    const q = p.matrixTransform(svg.getScreenCTM().inverse());
+    const tt = (q.x - PL) / (CW - PL - PR) * t[T - 1];
+    let i = 0; while (i < T - 1 && t[i + 1] <= tt) i++;
+    return Math.max(0, Math.min(T - 1, i));
+  };
+  const hit = el.querySelector(".hit");
+  hit.addEventListener("mousemove", ev => {
+    const i = idxAt(ev);
+    hv.setAttribute("x1", x(i)); hv.setAttribute("x2", x(i)); hv.setAttribute("visibility", "visible");
+    series.forEach((s, k) => { const c = el.querySelector(".dot" + k), v = s.values[i];
+      if (v == null) { c.setAttribute("visibility", "hidden"); return; }
+      c.setAttribute("cx", x(i)); c.setAttribute("cy", y(v)); c.setAttribute("visibility", "visible"); });
+    tip.innerHTML = `<div style="color:var(--ink3)">frame ${i}, ${t[i].toFixed(2)} s</div>` + series.map(s =>
+      `<div><span class="swl" style="border-color:${s.color};${s.dash ? "border-top-style:dashed" : ""}"></span>${s.label}: <b>${s.values[i] == null ? "\u2013" : s.values[i].toFixed(1)}${unit}</b></div>`).join("");
+    tip.hidden = false;
+    const r = el.getBoundingClientRect(), sr = svg.getBoundingClientRect();
+    let left = ev.clientX - r.left + 14; if (left + tip.offsetWidth > r.width) left = ev.clientX - r.left - tip.offsetWidth - 14;
+    tip.style.left = left + "px"; tip.style.top = (sr.top - r.top + 6) + "px";
+  });
+  hit.addEventListener("mouseleave", () => { tip.hidden = true; hv.setAttribute("visibility", "hidden"); el.querySelectorAll("circle").forEach(c => c.setAttribute("visibility", "hidden")); });
+  hit.addEventListener("click", ev => seek(idxAt(ev)));
+  el._ph = el.querySelector(".ph"); el._x = x;
+}
+function niceStep(r) { const p = Math.pow(10, Math.floor(Math.log10(r))), m = r / p; return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * p; }
+
+function drawCharts() {
+  const C = { ours: css("--ours"), m6d: css("--m6d"), moge: css("--moge"), ref: css("--ref") };
+  const o = D.open, lo = Math.min(...o.gt, ...o.ours), hi = Math.max(...o.gt, ...o.ours);
+  const pad = Math.max(5, 0.1 * (hi - lo));
+  makeChart($("#ch-open"), { title: "Lid opening angle", note: "degrees, relative to the first frame", unit: "\u00b0",
+    ymin: Math.floor((lo - pad) / 5) * 5, ymax: Math.ceil((hi + pad) / 5) * 5,
+    series: [{ label: "Ground truth", color: C.ref, dash: true, values: o.gt }, { label: "Ours", color: C.ours, values: o.ours },
+             { label: "Per-part Metric6D", color: C.m6d, values: o.m6d }] });
+  const errCfg = (k, title) => ({ title, note: "degrees, pose relative to the camera", unit: "\u00b0", ymin: 0, ymax: 30,
+    series: [{ label: "Ours", color: C.ours, values: D.err.ours[k] }, { label: "Per-part Metric6D", color: C.m6d, values: D.err.m6d[k] }] });
+  makeChart($("#ch-base"), errCfg("base", "Base rotation error"));
+  makeChart($("#ch-lid"), errCfg("lid", "Lid rotation error"));
+  const cm = Math.max(...D.cam.xs, ...D.cam.moge, ...D.cam.sensor);
+  makeChart($("#ch-cam"), { title: "Camera position error", note: D.moving ? "mm, no alignment (moving camera)" : "mm, no alignment (still camera: this is drift)",
+    unit: " mm", ymin: 0, ymax: Math.max(10, niceStep(cm / 4) * Math.ceil(cm / niceStep(cm / 4))),
+    series: [{ label: "MoGe + per-frame scale (ours)", color: C.ours, values: D.cam.xs }, { label: "MoGe, no scale", color: C.moge, values: D.cam.moge },
+             { label: "Depth sensor (reference)", color: C.ref, dash: true, values: D.cam.sensor }] });
+}
+
+// ---------------- 3D ----------------
+let R3 = null;
+function m4(a) { const M = new THREE.Matrix4(); M.set(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9], a[10], a[11], 0, 0, 0, 1); return M; }
+async function init3D() {
+  const canvas = $("#c3d"), renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  const scene = new THREE.Scene(); scene.background = new THREE.Color(0x15171a);
+  const cam = new THREE.PerspectiveCamera(45, 4 / 3, 0.01, 50);
+  const controls = new THREE.OrbitControls(cam, canvas); controls.enableDamping = true;
+  scene.add(new THREE.AmbientLight(0xffffff, 0.75));
+  const dl = new THREE.DirectionalLight(0xffffff, 0.45); dl.position.set(1, 2, 1.5); scene.add(dl);
+  const root = new THREE.Group(); root.matrixAutoUpdate = false; root.matrix.makeScale(1, -1, -1); scene.add(root); // OpenCV -> GL
+  const tl = new THREE.TextureLoader(), mk = {}, gtk = {};
+  for (const k of ["base", "lid"]) {
+    const m = await (await fetch(`mesh_${k}.json`)).json(), geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(m.pos, 3));
+    geo.setAttribute("uv", new THREE.Float32BufferAttribute(m.uv, 2));
+    geo.setIndex(m.idx); geo.computeVertexNormals(); geo.computeBoundingBox();
+    const tex = tl.load(`tex_${k}.jpg`); tex.encoding = THREE.sRGBEncoding;
+    mk[k] = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide }));
+    gtk[k] = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide }));
+    for (const o of [mk[k], gtk[k]]) { o.matrixAutoUpdate = false; root.add(o); }
+  }
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  R3 = { renderer, scene, cam, controls, root, mk, gtk, extra: [] };
+  const resize = () => { const r = canvas.parentElement.getBoundingClientRect(); renderer.setSize(r.width, r.height, false); cam.aspect = r.width / r.height; cam.updateProjectionMatrix(); };
+  new ResizeObserver(resize).observe(canvas.parentElement); resize();
+  const loop = () => { controls.update(); renderer.render(scene, cam); requestAnimationFrame(loop); }; loop();
+}
+function frustum(K, WH, d, color) {
+  const [W, H] = WH, fx = K[0][0], fy = K[1][1], cx = K[0][2], cy = K[1][2];
+  const c = [[0 - cx, 0 - cy], [W - cx, 0 - cy], [W - cx, H - cy], [0 - cx, H - cy]].map(([u, v]) => [u / fx * d, v / fy * d, d]);
+  const P = [];
+  for (let i = 0; i < 4; i++) { P.push(0, 0, 0, ...c[i]); P.push(...c[i], ...c[(i + 1) % 4]); }
+  const up = [(W / 2 - cx) / fx * d, -cy / fy * d - 0.3 * d, d];          // "up" notch above the image's top edge
+  P.push(...c[0], ...up, ...up, ...c[1]);
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3));
+  const L = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color })); L.matrixAutoUpdate = false; return L;
+}
+function trail(P, color) {
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(P.flatMap(a => [a[3], a[7], a[11]]), 3));
+  return new THREE.Line(g, new THREE.LineBasicMaterial({ color }));
+}
+function setup3D() {
+  if (!R3) return;
+  for (const o of R3.extra) { R3.root.remove(o); o.geometry && o.geometry.dispose(); }
+  R3.extra = [];
+  const add = o => { R3.root.add(o); R3.extra.push(o); return o; };
+  const cOurs = new THREE.Color(css("--ours")), cRef = new THREE.Color(0xa5a49e);
+  R3.fr = { ours: add(frustum(D.K, D.WH, 0.07, cOurs)), gt: add(frustum(D.K, D.WH, 0.07, cRef)) };
+  R3.tr = { ours: add(trail(D.pose.ours.cam, cOurs)), gt: add(trail(D.pose.gt.cam, cRef)) };
+  // table grid under the base (ground-truth base pose, first frame); "down" = away from the lid
+  const B0 = m4(D.pose.gt.base[0]), L0 = m4(D.pose.gt.lid[0]);
+  const bb = R3.mk.base.geometry.boundingBox, lc = R3.mk.lid.geometry.boundingBox.getCenter(new THREE.Vector3()).applyMatrix4(L0).applyMatrix4(B0.clone().invert());
+  const bc = bb.getCenter(new THREE.Vector3()), yb = lc.y > bc.y ? bb.min.y : bb.max.y;
+  const grid = new THREE.GridHelper(1.6, 32, 0x4a4d52, 0x2c2f33); grid.matrixAutoUpdate = false;
+  grid.matrix.copy(B0).multiply(new THREE.Matrix4().makeTranslation(bc.x, yb, bc.z));
+  add(grid);
+  // view: from behind and above the first camera, framing the laptop and the whole true camera path
+  const lap = bc.clone().applyMatrix4(B0), pts = [lap, ...D.pose.gt.cam.map(a => new THREE.Vector3(a[3], a[7], a[11]))];
+  const ctr = new THREE.Vector3(); for (const p of pts) ctr.add(p); ctr.divideScalar(pts.length).lerp(lap, 0.65);
+  const rad = Math.max(...pts.map(p => p.distanceTo(ctr))) + 0.15;
+  const eye = ctr.clone().add(new THREE.Vector3(0.35, -0.7, -0.6).normalize().multiplyScalar(1.5 * rad));
+  const tgt = ctr.applyMatrix4(R3.root.matrix);
+  R3.cam.position.copy(eye.applyMatrix4(R3.root.matrix)); R3.controls.target.copy(tgt); R3.cam.lookAt(tgt); R3.controls.update();
+}
+function pose3D(i) {
+  if (!R3 || !D) return;
+  for (const k of ["base", "lid"]) { R3.mk[k].matrix.copy(m4(D.pose.ours[k][i])); R3.gtk[k].matrix.copy(m4(D.pose.gt[k][i])); R3.gtk[k].visible = showGT; }
+  R3.fr.ours.matrix.copy(m4(D.pose.ours.cam[i])); R3.fr.gt.matrix.copy(m4(D.pose.gt.cam[i]));
+  R3.fr.gt.visible = R3.tr.gt.visible = showGT;
+  R3.tr.ours.geometry.setDrawRange(0, i + 1); R3.tr.gt.geometry.setDrawRange(0, i + 1);
+}
+
+// ---------------- playback ----------------
+function frameNow() { return D ? Math.max(0, Math.min(D.T - 1, Math.floor(vid.currentTime * D.fps + 1e-3))) : 0; }
+function show(i) {
+  frame = i; scrub.value = i;
+  $("#time").textContent = `frame ${i} / ${D.T - 1} \u00b7 ${D.t[i].toFixed(2)} s`;
+  for (const id of ["#ch-open", "#ch-cam", "#ch-base", "#ch-lid"]) { const el = $(id); if (el._ph) { const xx = el._x(i); el._ph.setAttribute("x1", xx); el._ph.setAttribute("x2", xx); } }
+  pose3D(i);
+}
+function seek(i) { vid.currentTime = (i + 0.5) / D.fps; show(i); }
+function tick() { if (D && !vid.paused) show(frameNow()); requestAnimationFrame(tick); }
+vid.addEventListener("seeked", () => show(frameNow()));
+vid.addEventListener("ended", () => { $("#play").textContent = "Play"; });
+vid.addEventListener("pause", () => { $("#play").textContent = "Play"; });
+vid.addEventListener("play", () => { $("#play").textContent = "Pause"; });
+$("#play").onclick = () => { if (vid.paused) { if (frame >= D.T - 1) seek(0); vid.play(); } else vid.pause(); };
+scrub.oninput = () => { vid.pause(); seek(+scrub.value); };
+function segment(id, fn) {
+  const box = $(id);
+  box.querySelectorAll("button").forEach(b => b.onclick = () => { box.querySelectorAll("button").forEach(c => c.setAttribute("aria-pressed", c === b ? "true" : "false")); fn(b.dataset.v); });
+}
+segment("#method", v => {
+  method = v; const i = frame, playing = !vid.paused;
+  vid.src = `${D.seq}_${method}.mp4`;
+  vid.addEventListener("loadedmetadata", () => { seek(i); if (playing) vid.play(); }, { once: true });
+  $("#fillsw").style.background = v === "ours" ? "#2a78d6" : "#eb6834";
+  $("#filllab").textContent = v === "ours" ? "Estimate (ours, whole laptop)" : "Estimate (Metric6D, each part separately)";
+});
+segment("#gtt", v => { showGT = v === "1"; pose3D(frame); });
+segment("#speed", v => { vid.playbackRate = +v; });
+
+async function load(seq) {
+  vid.pause();
+  D = await (await fetch(`${seq}.json`)).json();
+  document.querySelectorAll("#seqs button").forEach(b => b.setAttribute("aria-pressed", b.dataset.seq === seq ? "true" : "false"));
+  document.querySelectorAll("#seqtable tbody tr").forEach(r => r.classList.toggle("cur", r.dataset.seq === seq));
+  $("#seqnote").textContent = NOTES[seq] || "";
+  scrub.max = D.T - 1;
+  vid.poster = `${seq}_poster.jpg`; vid.src = `${seq}_${method}.mp4`;
+  const rate = +document.querySelector("#speed [aria-pressed=true]").dataset.v;
+  vid.addEventListener("loadedmetadata", () => { vid.playbackRate = rate; }, { once: true });
+  drawCharts(); setup3D(); show(0);
+  history.replaceState(null, "", "#" + seq);
+}
+
+(async () => {
+  INDEX = await (await fetch("index.json")).json();
+  buildLists();
+  try { await init3D(); } catch (e) { $("#stage3d").innerHTML = '<p style="color:#ccc;padding:20px">3D view needs WebGL.</p>'; }
+  const [want, at] = location.hash.slice(1).split("@");
+  await load(INDEX.some(r => r.seq === want) ? want : "laptop05");
+  if (at) seek(Math.min(D.T - 1, +at || 0));
+  requestAnimationFrame(tick);
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if (D) { drawCharts(); show(frame); } });
+})();
+</script>
+</body>
+</html>

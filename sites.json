@@ -1,6 +1,20 @@
 {
   "sites": [
     {
+      "id": "online-pose",
+      "title": "Online object pose",
+      "description": "Frame-by-frame 6D pose of a known object and of the camera, from RGB video, scored against motion capture.",
+      "data": [
+        {
+          "id": "2026-12-28-articulated-laptop",
+          "label": "Articulated laptop · 8 RBO sequences",
+          "date": "2026-12-28",
+          "summary": "A laptop is opened, closed and moved. Base, lid and camera are tracked online; overlays and 3D view against motion-capture ground truth, with per-part Metric6D for comparison.",
+          "path": "online-pose/2026-12-28-articulated-laptop/"
+        }
+      ]
+    },
+    {
       "id": "generaldextrack",
       "title": "GeneralDexTrack",
       "description": "A simulated hand learns to pick up and place unfamiliar objects. Replay paired successes and failures, then explore both rounds of training ablations.",

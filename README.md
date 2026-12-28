@@ -34,3 +34,4 @@ Files must stay under 100 MB each (GitHub's limit), and the whole site under 1 G
 | XM-box: XM for an articulated box | Shipping carton and tuck-end box, flaps closed by hand, one page with a box switch (2026-12-09) | `xm-box/2026-12-09-carton-and-tuck-box/` |
 | Action Cut Review | Round 3: 30 HOT3D / OakInk2 recordings, cut clips and proposed actions per hand and object, view-only (2026-12-11) | `action-review/2026-12-11-rec3/` |
 | GeneralDexTrack | Exp-1, 27 Soup3 pairs and 141 matched comparisons with policy scans and contact forces (2026-12-27) | `generaldextrack/2026-12-27-exp-1/` |
+| Online object pose | Articulated laptop, 8 RBO sequences: base, lid and camera tracked online vs motion capture (2026-12-28) | `online-pose/2026-12-28-articulated-laptop/` |
