@@ -1,6 +1,20 @@
 {
   "sites": [
     {
+      "id": "generaldextrack",
+      "title": "GeneralDexTrack",
+      "description": "A simulated hand learns to pick up and place unfamiliar objects. Replay paired successes and failures, then explore both rounds of training ablations.",
+      "data": [
+        {
+          "id": "2026-12-27-exp-1",
+          "label": "Exp-1 · Baseline and two rounds of ablations",
+          "date": "2026-12-27",
+          "summary": "Released Soup3 and 14 variants of the retrained baseline. 252 held-out objects, 45 runs, six checkpoints per run and 27 paired MuJoCo replays.",
+          "path": "generaldextrack/2026-12-27-exp-1/"
+        }
+      ]
+    },
+    {
       "id": "hand-object-gallery",
       "title": "Hand-object gallery",
       "description": "Hands and every moved rigid object from one RGB video: each clip shows the input with our hands and mesh outlines beside our 3D reconstruction. Failures included.",

@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GeneralDexTrack · Exp-1 | Computational Robotics</title>
+<meta name="description" content="How well can a simulated hand pick up a new object? Replay successful and failed grasps, then explore 14 training changes over six checkpoints and three seeds.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23112830'/%3E%3Cpath fill='none' stroke='%239defbc' stroke-width='3' d='M5 24Q14 -9 27 24M9 24Q15 4 23 24'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="player.css">
+<link rel="stylesheet" href="study.css">
+<script defer src="results.js"></script>
+<script defer src="study.js"></script>
+<script defer src="three.min.js"></script>
+<script defer src="recordings.js"></script>
+<script defer src="player.js"></script>
+</head>
+<body id="top">
+<header class="mast">
+<nav class="page">
+<a href="../../" class="home" aria-label="Computational Robotics website menu">
+<svg width="31" height="31" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="6" fill="#132e35"/><path fill="none" stroke="#9defbc" stroke-width="2" d="M5 24Q14 -9 27 24M9 24Q15 4 23 24M13 24Q16 16 19 24"/></svg>Computational Robotics</a>
+<div class="links"><a href="#replays">Replays</a><a href="#baseline">Baseline</a><a href="#round1">Round 1</a><a href="#round2">Round 2</a><a href="#data">Data ↓</a></div>
+</nav>
+</header>
+<main class="page">
+<section class="hero">
+<div>
+<div class="kicker">Exp-1 <i></i> Dexterous manipulation <i></i> 27 Dec 2026</div>
+<h1>GeneralDexTrack</h1>
+<p>Can a single hand policy pick up and place an unfamiliar object from an imperfect scan? We tested 14 changes to the way it learns.</p>
+</div>
+<div class="overview">
+<div class="kicker">Soup3 &nbsp; / &nbsp; 252 held-out objects</div>
+<div class="numbers"><div><b>79.0<span>%</span></b>Released policy</div><div><b>79.4<span>%</span></b>Retrained baseline</div></div>
+</div>
+</section>
+<section id="replays">
+<div class="replayHead"><div><div class="kicker"><span class="signal"></span> Released Soup3 &nbsp; / &nbsp; MuJoCo</div><h2>One plan, two outcomes</h2></div>
+<div class="filters">
+<div class="field"><label for="object">Test object</label>
+<span class="object-wrap"><select id="object" aria-label="Test object"></select>
+<button class="icon-btn" id="prev" aria-label="Previous object" title="Previous object"><svg viewBox="0 0 20 20"><path d="m12 4-6 6 6 6"/></svg></button>
+<button class="icon-btn" id="next" aria-label="Next object" title="Next object"><svg viewBox="0 0 20 20"><path d="m8 4 6 6-6 6"/></svg></button></span>
+</div>
+<input id="policy" value="0" type="hidden">
+<label class="field">Replay<select id="replay"></select></label>
+</div>
+</div>
+<section class="player" aria-label="Simulation playback">
+<div id="msg" role="status">Loading the hand and object…</div>
+<div class="scenes" id="scenes" hidden></div>
+<div class="playerControls">
+<div class="transport">
+<button class="play btn-dark" id="play" aria-label="Play" disabled><svg viewBox="0 0 20 20"><path fill="currentColor" d="M5 3v14l11-7Z"/></svg> <span class="wide">Play</span></button>
+<button class="icon-btn" id="replayStart" aria-label="Restart" title="Restart"><svg viewBox="0 0 20 20"><path d="M3 3v5h5M3 8a7 7 0 1 1 1 7"/></svg></button>
+<select id="speed" aria-label="Playback speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
+</div>
+<div class="timeline"><input type="range" id="scrub" min="0" max="100" value="0" step="1" aria-label="Playback frame"><span class="time" id="time">0.00 / 0.00 s</span></div>
+<div class="viewcontrols">
+<label><input type="checkbox" id="paths" checked> Paths</label>
+<button class="icon-btn" id="out" title="Zoom out" aria-label="Zoom out"><svg viewBox="0 0 20 20"><path d="M4 10h12"/></svg></button>
+<button class="icon-btn" id="in" title="Zoom in" aria-label="Zoom in"><svg viewBox="0 0 20 20"><path d="M4 10h12M10 4v12"/></svg></button>
+<button id="reset" title="Reset camera" aria-label="Reset camera"><svg viewBox="0 0 20 20"><path d="M2 7h3l2-3h6l2 3h3v10H2Z"/><circle cx="10" cy="12" r="3"/></svg><span class="wide">Reset view</span></button>
+</div>
+</div>
+</section>
+<div class="legend"><div class="left">
+<span><i class="marker ref"></i>Planned path</span><span><i class="marker"></i>Actual path</span><span><i class="marker goal"></i>Goal · 5 cm radius</span>
+</div><span id="mode">Drag to orbit · Focus player for Space · ← → to step</span></div>
+<div class="note" id="info" aria-live="polite"></div>
+<details class="expand"><summary>All six plans for this object and replay methodology</summary><section class="results">
+<div class="flex"><h2>Archived plan outcomes</h2><div class="score" id="summary"></div></div>
+<table aria-label="Plans, scan trials and original test outcomes by pose noise"><thead><tr>
+<th scope="col">Plan</th><th scope="col">Move</th><th scope="col">Turn</th><th scope="col">Scan<br class="narrow"> passes</th>
+<th scope="col">Exact<span class="wide"> pose</span></th><th scope="col"><span class="wide">Noise level </span><span class="narrow">L</span>1</th><th scope="col"><span class="wide">Noise level </span><span class="narrow">L</span>2</th>
+</tr></thead><tbody id="rows"></tbody></table>
+<div class="key"><span><b class="ok">✓</b> Success</span><span><b class="bad">×</b> Failure</span><span><b>▶</b> Replay available</span><span><b style="color:var(--blue)">→</b> Selected on scan</span><span>First noise draw</span></div>
+</section>
+<div class="explanation">
+<p id="coverage"></p>
+<p>These are recorded MuJoCo simulations of the true test objects. The policy controls the hand from a planned motion, an imperfect scan and a pose estimate. The object moves through contact with the hand and table. The table shows the original benchmark results for the first noise draw at each level. The two displayed trials share a plan and differ in pose input. The number of scan passes counts successful rehearsals out of three for each plan.</p>
+<p>These examples come from new CPU runs of the released Soup3 policy. Motions and errors can differ from the original runs. Only trials that reproduced the benchmark verdict appear here. This table uses the original archive. The main comparison below uses a fresh evaluation for every policy. A successful trial ends less than 5 cm from the goal, with penetration at most 10 mm and no detected pass-through. Final rotation is reported separately and does not determine success.</p>
+<p>Both paths track the object's center of mass. The 5 cm ring projects the goal tolerance onto the table. Final error is measured in three dimensions. The phase label follows the planner's timeline, even if the hand misses the grasp. Two panels share elapsed time. The shorter trial stops at its final frame. The player interpolates joint and object poses recorded at 30 Hz. The display uses simplified surfaces. The MuJoCo simulation used the original collision models at 360 Hz. The evaluator uses the last sensor reading for final error, so the last rendered pose can differ slightly.</p>
+<p>Level 1 adds pose bias, drift, jitter, velocity noise and dropped observations. Level 2 increases the noise. Exact pose still uses an imperfect object scan. </p>
+<p id="clips"></p>
+</div>
+</details>
+</section>
+<section id="baseline" class="chapter">
+<div class="kicker">01 &nbsp; / &nbsp; Baseline</div>
+<h2>How the hand learns to track a plan</h2>
+<p class="lead">A planner specifies where the hand and object should move. At 30 Hz, a Sharpa Wave controller adjusts 22 finger targets and six wrist coordinates to keep the object on track through contact.</p>
+<div class="spread">
+<div><h3>Training references</h3>
+<p>G5 draws on DexGraspNet 2.0 and ACRONYM objects. Network and synthesized grasps become approach, close, lift, carry, lower, release and retreat motions. Timing and collision checks make these plans feasible to attempt. The mix also includes simulated executions and random-object carries. In 3,327 entries, the simulator rescales the object along its axes to model shape errors.</p>
+<table class="plain"><caption>Overlapping training lists</caption><thead><tr><th>List</th><th>Plans</th><th>Objects</th><th>Hours</th></tr></thead><tbody>
+<tr><th>G5</th><td>11,245</td><td>564</td><td>29.63</td></tr>
+<tr><th>T2 · thin</th><td>13,709</td><td>857</td><td>36.03</td></tr>
+<tr><th>F · large</th><td>13,403</td><td>1,114</td><td>35.26</td></tr></tbody></table>
+<p class="aside">Both extensions retain G5. The loader also retains one native OakInk2 clip with sampling weight 10⁻⁶. Exp-1 excludes the later human training mixture.</p></div>
+<div><h3>Held-out test objects</h3>
+<p>All 252 objects come from real scans. Each has six plans made on a distorted scan. Each policy rehearses each plan three times on that scan with pose noise. The plan with the most passes wins, with ties broken by clean rehearsal success and then lower mean final error.</p>
+<div class="sources" aria-label="100 Google Scanned Objects, 73 YCB, 50 OakInk2, 29 HOT3D"><div>100 <span>GSO</span></div><div>73 <span>YCB</span></div><div>50 <span>OakInk2</span></div><div>29 <span>HOT3D</span></div></div>
+<p>We execute the chosen plan on the true mesh with exact pose, moderate noise and stronger noise. The primary score averages these three outcomes per object, then averages equally across objects. The all-plan score measures execution across all six candidates.</p>
+<p class="aside">Each checkpoint uses 1,512 plans × 7 conditions, including the clean scan rehearsal. The 48-clip training monitor stays separate.</p>
+</div>
+</div>
+<div class="recipe">
+<div class="kicker">One run &nbsp; / &nbsp; 1,948 updates &nbsp; / &nbsp; 510,656,512 policy transitions</div>
+<h3>From fresh weights to Soup3</h3>
+<div class="flow">
+<div><strong>G5</strong>325 updates <br> Prioritize failures</div>
+<div><strong>Frontier</strong>325 updates <br> Favor half-solved plans</div>
+<div><strong>SWA</strong>Average four <br> frontier checkpoints</div>
+<div class="fork"><div><strong>T2</strong> Thin · 649 updates</div><div><strong>F</strong> Large · 649 updates</div></div>
+<div><strong>Soup3</strong>Average weights <br> (SWA + T2 + F) / 3</div>
+</div>
+<p>Only input statistics and action noise carry over at initialization. Stochastic weight averaging (SWA) combines frontier updates 200, 250, 300 and 325. T2 and F start independently from that same SWA. Soup3 runs a single network.</p>
+</div>
+<div class="spread">
+<div><h3>How the baseline updates the policy</h3>
+<p>Trust region policy optimization (TRPO) combines two separately normalized gradients with equal weight. One uses generalized advantage estimation (GAE, λ = 0.7) on MuJoCo experience. The other uses eight imagined steps in an online world model. Policy parameters receive gradients through the first action only.</p>
+<p>The model learns one-step transitions and rewards from the last four rollouts. Each policy update collects 2,048 environments × 128 steps. Each training stage starts a fresh world model. The actor learns under scan and pose noise, while the critic sees simulator state.</p>
+<details class="expand"><summary>Networks, loss and optimizer settings</summary><p>The actor combines PointNet shape features with proprioception, tracking error, object motion and reference frames 1, 2, 4, 8 and 16 steps ahead. Its hidden widths are 1,024, 1,024 and 512. The world model has four layers of width 2,048. It warms up with 1,500 batches of 4,096 samples, then fits 150 batches per update.</p><p>The reward favors object pose tracking, wrist and fingertip alignment and a clean release. It penalizes action changes, force, effort and penetration. TRPO uses 30 conjugate-gradient iterations, a KL budget of 0.2, backtracking and fixed policy standard deviation 0.02. The separate critic fits GAE (λ = 0.95) returns over four epochs.</p></details>
+</div>
+<div><h3>What counts as success?</h3>
+<p>Endpoint success requires a final 3D position error below 5 cm, penetration at most 10 mm and no detected pass-through. For direct tests flagged with less than 5 cm net travel, position error must also stay below 5 cm. Full-path success also requires position error below 5 cm and rotation error at most 30° throughout.</p>
+<table class="plain"><caption>Final checkpoint · common evaluator</caption><thead><tr><th>Test</th><th>Released</th><th>Retrained</th></tr></thead>
+<tbody id="reference"><tr><th>Selected plan · 252</th><td>79.0%</td><td>79.4%</td></tr></tbody></table>
+<p class="aside">Released is one existing checkpoint. Retrained is the mean of three new baseline runs. The release archive reported 80.4%. Rerunning that checkpoint changed 123 of 10,584 pass flags, including scan rehearsals. All comparisons below use the common evaluator.</p>
+</div></div>
+</section>
+<section class="chapter" id="round1">
+<div class="kicker">02 &nbsp; / &nbsp; Exp-1 &nbsp; / &nbsp; Round 1</div>
+<h2>How far should the policy imagine?</h2>
+<p class="lead">Longer imagination gave the highest mean object scores. Extending the training loss to multiple predicted steps hurt performance. These are different changes to how the policy uses its model.</p>
+<div class="findings"><div><strong>81.3%</strong>32 steps led on objects. The 16-step version reached 81.0% and beat the matched control for all three seeds.</div><div><strong>−13.62 pp</strong>Four-step autoregressive loss produced the largest drop. Both multi-step losses fell below the control for all three seeds.</div></div>
+<p>We tested five ideas inspired by <a href="https://arxiv.org/abs/2610.28480">SuperMimic</a> inside the same TRPO trainer. The eight variants change one setting each, including a fixed-weight control for the adaptive rule. Every variant runs from G5 through both branches. All comparisons use matched seeds 17, 39 and 83.</p>
+<div class="board" data-round="1"></div>
+</section>
+<section class="chapter" id="round2">
+<div class="kicker">03 &nbsp; / &nbsp; Exp-1 &nbsp; / &nbsp; Round 2</div>
+<h2>What should the world model know?</h2>
+<p class="lead">Geometry and attention together reached 80.7% on objects. Prediction error history reached 80.3% and had the best human endpoint score among the new variants at 26.3%.</p>
+<p>Six variants change world-model training or inputs. They keep the eight-step imagination horizon, the actor’s observations and the baseline policy update. All use the same three control runs as round 1. Extra simulator information enters only during training.</p>
+<div class="board" data-round="2"></div>
+<details class="expand contrast" open><summary>Does combining geometry with attention help?</summary>
+<p>Adding geometry to attention gained <b>3.53 percentage points</b> on the object benchmark (95% interval +0.53 to +6.83). Adding attention to geometry gained <b>0.79 points</b> (−1.46 to +3.04). The interaction estimate is +3.00 points (−0.66 to +6.83), so these data leave the case for synergy open.</p>
+<p>Error history also beat state history by 0.66 points (−1.59 to +2.91). The three seeds leave substantial uncertainty about whether recording specific errors improves on ordinary memory.</p></details>
+</section>
+<section class="chapter" id="data">
+<div class="kicker">04 &nbsp; / &nbsp; Evidence</div>
+<h2>How to read these results</h2>
+<div class="spread">
+<div><h3>45 runs, 270 checkpoints</h3><p>The two rounds share one three-seed control. Each run contributes six fixed checkpoints and the same policy budget. Together they used 22,979,543,040 policy transitions. Jacobian supervision used an additional 47,874,048 simulator probes.</p>
+<p>Paired 95% intervals resample training seeds and object IDs within source 4,000 times, keeping repeated trials together. The positive final object gains all have intervals that include zero. These comparisons are exploratory, with three seeds, repeated use of the benchmark and no multiple-testing adjustment.</p>
+<p>Each method has its own training history. Stage scores show where differences appeared. Isolating the causal effect at a single stage would require switching methods at an identical parent checkpoint.</p></div>
+<div><h3>Transfer to human motion</h3>
+<p>The direct tests use clean inputs with one prescribed reference per trial. The 99 human clips comprise 27 OakInk2 clips and 12 each from DexCanvas, EgoHOR, HOI4D, HOT3D, HRDexDB and TACO. We report 17 DexYCB clips separately. The 96 planned clips provide a clean comparison.</p>
+<p>The 32-step policy scored 22.6% on human endpoints, below the baseline’s 25.6%. The leading object score therefore gives little evidence of broader transfer. These tests use the original Exp-1 splits throughout.</p>
+<div class="downloads"><a href="experiment.csv" download>All scores ↓</a><a href="contrasts.csv" download>Paired contrasts ↓</a></div>
+<p class="aside">CSV files include stage and seed results. Rates use a 0–1 scale. Changes and interval bounds use percentage points (pp). Empty bounds indicate that the report did not estimate an interval.</p>
+</div></div>
+</section>
+<footer>
+<h3>Data and rendering credits</h3>
+<p>GeneralDexTrack v2 · Exp-1, 27 December 2026. The 54 replay examples use simplified meshes from <a href="https://goo.gle/scanned-objects">Google Scanned Objects</a> by Google Research (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), and simplified <a href="https://github.com/google-deepmind/mujoco_menagerie/tree/main/sharpa_wave">Sharpa Wave</a> geometry from MuJoCo Menagerie (Apache 2.0). Three.js r160 renders recorded poses in your browser. <a href="licenses.txt">License notices</a>.</p>
+<p>All other datasets appear as aggregate results or descriptions only. Their respective source terms apply. No human recordings or training meshes are distributed here.</p>
+<div><a href="../../">← All websites</a><a href="#top">Back to top ↑</a></div>
+</footer>
+</main>
+</body>
+</html>
