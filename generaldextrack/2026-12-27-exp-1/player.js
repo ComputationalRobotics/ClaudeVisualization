@@ -1,26 +1,15 @@
-(() => {
- const $=id=>document.getElementById(id), T=THREE, V=T.Vector3, Q=T.Quaternion;
- const data=recordedPairs, hand=waveHand;
+'use strict';
+// Shared mesh decoding and plotting for the release and both Exp-1 comparisons.
+const createReplayPlayer = (() => {
+ const T=THREE, V=T.Vector3, Q=T.Quaternion, hand=waveHand;
+ let pauseActive=null;
  const labels=['Exact pose','Noise level 1','Noise level 2'];
- const index=new Map(data.map(x=>[x[0],x])), groups=new Map();
  const fmt=t=>t.toFixed(2)+' cm', lim=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
- const sel=$('object'), policy=$('policy'), pick=$('replay');
  const frameSize=42;
- let current=[],row,rev=0,frame=0,limit=0,playing=false,stamp=0,raf=0,rotateX=0,tilt=0,zoom=1;
- let needs=true, lastFrame=-5, objectMesh=null;
- let renderers=[],panels=[],lastObj=null, mode3D=null;
  const svgPlay='<svg viewBox="0 0 20 20"><path fill="currentColor" d="M5 3v14l11-7Z"/></svg>';
  const svgPause='<svg viewBox="0 0 20 20"><path stroke-width="4" d="M6 4v12M14 4v12"/></svg>';
  const vOf=(a,i=0)=>new V(a[i],a[i+1],a[i+2]);
  const qOf=(a,i=0)=>new Q(a[i+1],a[i+2],a[i+3],a[i]).normalize();
- function option(parent,label,value){let opt=new Option(label,value);parent.append(opt)}
- for(const r of data){
-   const [id,source,name]=r;
-   if(!groups.has(source)){let o=document.createElement('optgroup');o.label=source;sel.append(o);groups.set(source,o)}
-   option(groups.get(source),source+' · '+name+'   /   Plan '+(r[5][0][0].p+1)+(r[5][0][0].p===r[4][0]?'   ·   Selected':''),id);
- }
- const total=data.reduce((n,r)=>n+r[5].flat().length,0);
- $('coverage').textContent=total.toLocaleString('en-US')+' representative replays cover '+data.length+' Google Scanned Objects with released Soup3. A play symbol marks a captured trial. A check or cross without a play symbol is a benchmark outcome only. Each object has six plans, each tested in three pose conditions.';
  async function unpack(src){
    const raw=atob(src),a=new Uint8Array(raw.length);
    for(let i=0;i<raw.length;i++)a[i]=raw.charCodeAt(i);
@@ -131,9 +120,15 @@
      points.push(t.ref[f],t.actual[f]);
    }
    for(let k=0;k<8;k++)points.push(new V(p1.x+.052*Math.cos(k*Math.PI/4),p1.y+.052*Math.sin(k*Math.PI/4),.001));
-   s.phi=phi+(row[0]==="h3flask"?-.68:0)+(arm.x*Math.cos(phi)+arm.y*Math.sin(phi)>0?Math.PI:0);
+   s.phi=phi+(arm.x*Math.cos(phi)+arm.y*Math.sin(phi)>0?Math.PI:0);
    s.bounds=points;
  }
+
+ return function createPlayer(root, onFrame=()=>{}, onLoad=()=>{}){
+ const $=id=>root.querySelector('[data-part="'+id+'"]')||root.querySelector('#'+id);
+ let rev=0,frame=0,limit=0,playing=false,stamp=0,raf=0,rotateX=0,tilt=0,zoom=1;
+ let needs=true, lastFrame=-5, objectMesh=null;
+ let renderers=[],panels=[],lastObj=null, mode3D=null;
  function bounds(s){
     const az=s.phi+rotateX,el=lim(.50+tilt,.06,1.52),A=s.width/s.height;
     const eye=new V(Math.cos(az)*Math.cos(el),Math.sin(az)*Math.cos(el),Math.sin(el));
@@ -194,8 +189,9 @@
    const verdict=q('.verdict');
    verdict.textContent=t.ok?'✓  Success':'×  Failure';
    verdict.className='verdict'+(t.ok?'':' fail');
-   q('.meta').textContent='Plan '+(t.p+1)+'  ·  '+labels[t.l];
-   canvas.setAttribute('aria-label',(t.ok?'Successful':'Failed')+' '+row[2]+' trial, plan '+(t.p+1)+', '+labels[t.l]+'. Drag to rotate. Final error '+fmt(t.end)+'.');
+
+   q('.meta').textContent=t.policy||('Plan '+(t.p+1)+'  ·  '+labels[t.l]);
+   canvas.setAttribute('aria-label',(t.policy||'Released Soup3')+', '+(t.ok?'successful':'failed')+' trial for '+t.objectName+', plan '+(t.p+1)+', '+labels[t.l]+'. Drag to rotate. Final error '+fmt(t.end)+'.');
    const stat=(title,value,fail)=>'<div><span>'+title+'</span><b class="'+(fail?'displayFail':'')+'">'+value+'</b></div>';
    q('.foot').innerHTML=stat('Final error',fmt(t.end),t.end>=5)+stat('Peak lift',t.lift.toFixed(1)+' cm',false)+
      (t.cross?stat('Pass-throughs',t.cross,true):stat('Penetration',t.pen.toFixed(Math.abs(t.pen-10)<.01?3:2)+' mm',t.pen>10));
@@ -306,16 +302,24 @@
    needs=true;if(!raf)raf=requestAnimationFrame(tick);
  }
  function setPlaying(on){
+
+   if(on){
+     if(pauseActive && pauseActive!==pause)pauseActive();
+     pauseActive=pause;
+   }else if(pauseActive===pause)pauseActive=null;
    playing=on;stamp=0;play.title=on?'Pause':'Play';
    const label=on?'Pause':'Play';
    play.innerHTML=(on?svgPause:svgPlay)+'<span class="wide">'+label+'</span>';
    play.setAttribute('aria-label',label);
    if(on)requestDraw();
  }
+
+ function pause(){setPlaying(false)}
  function clock(){
    scrub.value=Math.floor(frame);
    const time=(frame/30).toFixed(2)+' / '+(limit/30).toFixed(2)+' s';
    $('time').textContent=time;scrub.setAttribute('aria-valuetext',time);
+   onFrame(frame,limit);
  }
  function tick(now){
    raf=0;
@@ -347,8 +351,9 @@
  $('in').onclick=()=>{zoom=Math.min(3.8,zoom*1.2);adjust()};
  window.addEventListener('resize',resize);
  document.addEventListener('visibilitychange',()=>{stamp=0});
- document.addEventListener('keydown',e=>{
-   if(!e.target.closest('#replays')||e.altKey||e.metaKey||e.ctrlKey||e.target.matches('input,select,textarea,summary'))return;
+
+ root.addEventListener('keydown',e=>{
+   if(e.altKey||e.metaKey||e.ctrlKey||e.target.matches('input,select,textarea,summary'))return;
    if(e.key===' '){
      if(e.target.matches('button')&&e.target!==play)return;
      e.preventDefault();start();
@@ -356,6 +361,60 @@
      e.preventDefault();jump(Math.round(frame)+(e.key==='ArrowLeft'?-1:1));
    }
  });
+
+ function resetPlayback(){
+   rev++;pause();play.disabled=true;scrub.disabled=true;frame=limit=0;
+   $('scenes').hidden=true;
+   $('msg').hidden=false;
+   $('msg').textContent='Loading the hand and object…';
+ }
+ async function show(objectId,objectName,meshData,clips,autoplay=false,previewFrame=null){
+   resetPlayback();
+   const seq=rev, msg=$('msg'), scenes=$('scenes');
+   const isNew=lastObj!==objectId;
+   try{
+     const [geos,mesh,runs]=await Promise.all([handReady,isNew?geometry(meshData):objectMesh,Promise.all(clips.map(trial))]);
+     if(seq!==rev){if(isNew)mesh.dispose();return}
+     panels.forEach(dispose);panels=[];
+     if(isNew){if(objectMesh)objectMesh.dispose();objectMesh=mesh;lastObj=objectId}
+     panels=runs.map((t,i)=>scene({...t,objectName},i,mesh,geos));
+     renderers.forEach((p,i)=>p.el.hidden=i>=panels.length);
+     scenes.classList.toggle('one',panels.length===1);
+     limit=Math.max(...runs.map(t=>t.n-1));scrub.max=limit;onLoad(runs);
+     preview=!autoplay;
+     frame=preview?(previewFrame??Math.round(limit*.63)):0;
+     scrub.disabled=false;play.disabled=false;
+     play.title=preview?'Play from the beginning':'Play or pause';msg.hidden=true;scenes.hidden=false;zoom=1;rotateX=tilt=0;resize();clock();
+     if(autoplay)setPlaying(true);
+   }catch(e){
+     if(seq!==rev)return;
+     msg.hidden=false;scenes.hidden=true;
+     msg.textContent='The replay could not be opened. '+e.message;
+     console.error(e);
+   }
+ }
+
+ return {show,resetPlayback,pause,jump,finish:()=>jump(limit)};
+ };
+})();
+
+// The released policy compares noisy executions of a single reference.
+(() => {
+ const $=id=>document.getElementById(id), data=recordedPairs;
+ const viewer=createReplayPlayer($('replays'));
+ let row,current=[];
+ const labels=['Exact pose','Noise level 1','Noise level 2'];
+ const index=new Map(data.map(x=>[x[0],x])), groups=new Map();
+ const sel=$('object'), policy=$('policy'), pick=$('replay');
+ const svgPlay='<svg viewBox="0 0 20 20"><path fill="currentColor" d="M5 3v14l11-7Z"/></svg>';
+ function option(parent,label,value){let opt=new Option(label,value);parent.append(opt)}
+ for(const r of data){
+   const [id,source,name]=r;
+   if(!groups.has(source)){let o=document.createElement('optgroup');o.label=source;sel.append(o);groups.set(source,o)}
+   option(groups.get(source),source+' · '+name+'   /   Plan '+(r[5][0][0].p+1)+(r[5][0][0].p===r[4][0]?'   ·   Selected':''),id);
+ }
+ const total=data.reduce((n,r)=>n+r[5].flat().length,0);
+ $('coverage').textContent=total.toLocaleString('en-US')+' representative replays cover '+data.length+' Google Scanned Objects with released Soup3. A play symbol marks a captured trial. A check or cross without a play symbol is a benchmark outcome only. Each object has six plans, each tested in three pose conditions.';
  function table(){
    const k=Number(policy.value),chosen=row[4][k],plans=row[3];
    const n=plans.filter(p=>p[k+2][0]===3).length;
@@ -423,33 +482,12 @@
    $('info').textContent=info+' Measurements come from new MuJoCo runs.';
    $('clips').textContent='Displayed reference'+(clips.length===1?'':'s')+' for '+row[0]+' · '+clips.map(t=>t.clip+' ('+labels[t.l].toLowerCase()+', final orientation error '+t.rot.toFixed(1)+'°)').join(' · ');
  }
- async function show(autoplay=false){
-   const seq=++rev;
-   setPlaying(false);play.disabled=true;scrub.disabled=true;frame=limit=0;
+
+ function show(autoplay=false){
    const clips=pick.value==='pair'?current.slice(0,2):[current[Number(pick.value)]];
    table();describe(clips);
-   const msg=$('msg'),scenes=$('scenes');msg.textContent='Loading the hand and object…';msg.hidden=false;scenes.hidden=true;
-   const isNew=lastObj!==row[0];
-   try{
-     const [geos,mesh,runs]=await Promise.all([handReady,isNew?geometry(row[6]):objectMesh,Promise.all(clips.map(trial))]);
-     if(seq!==rev){if(isNew)mesh.dispose();return}
-     panels.forEach(dispose);panels=[];
-     if(isNew){if(objectMesh)objectMesh.dispose();objectMesh=mesh;lastObj=row[0]}
-     panels=runs.map((t,i)=>scene(t,i,mesh,geos));
-     renderers.forEach((p,i)=>p.el.hidden=i>=panels.length);
-     scenes.classList.toggle('one',panels.length===1);
-     limit=Math.max(...runs.map(t=>t.n-1));scrub.max=limit;
-     preview=!autoplay;
-     frame=preview?Math.round(limit*.63):0;
-     scrub.disabled=false;play.disabled=false;
-     play.title=preview?'Play from the beginning':'Play or pause';msg.hidden=true;scenes.hidden=false;zoom=1;rotateX=tilt=0;resize();clock();
-     if(autoplay)setPlaying(true);
-   }catch(e){
-     if(seq!==rev)return;
-     msg.hidden=false;scenes.hidden=true;
-     msg.textContent='The replay could not be opened. '+e.message;
-     console.error(e);
-   }
+
+   viewer.show(row[0],row[2],row[6],clips,autoplay);
  }
  function change(){
    row=index.get(sel.value);current=row[5][Number(policy.value)];

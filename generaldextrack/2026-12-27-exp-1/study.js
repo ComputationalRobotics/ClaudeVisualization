@@ -1,6 +1,5 @@
 'use strict';
-(() => {
- const methods={
+const experimentMethods={
   control:['Original TRPO','Equal normalized GAE and model gradients, one-step model loss, eight imagined steps and gradients through the first policy action.'],
   h16:['16-step imagination','Double the imagined rollout from 8 to 16 steps. Keep the one-step model loss and first-action policy gradient.'],
   h32:['32-step imagination','Imagine 32 steps, four times the baseline horizon. Keep the same model loss and gradient rule.'],
@@ -17,6 +16,8 @@
   attention:['Fingertip attention','Query 128 observed object points from each fingertip using position, touch and finger identity. A 2 cm Gaussian bias favors nearby points. A null token allows no match.'],
   geoattn:['Geometry + attention','Give the world model both the privileged collision features and the separate attention features from the observed cloud. Keep the policy inputs fixed.']
  };
+(() => {
+ const methods=experimentMethods;
  const rounds=[[],['control','h16','h32','ar4','ar8','bptt','reference','gate','fixed03'],['control','jacobian','errors','history','geometry','attention','geoattn']];
  const metrics={
   exam:['Selected plan · 252 objects','79.0%'],all_plans:['All six plans · 252 objects','72.5%'],planned:['Clean planned · 96','76.0%'],
@@ -54,12 +55,13 @@
    body.innerHTML='<div class="plotHead"><span>Algorithm · '+checkpoints[s]+'</span><span>Success</span><span>Δ (pp)</span><div><span>−'+limit+'</span><span>0</span><span>+'+limit+'</span></div><span>'+(ci?'95% interval (pp)':'Seeds ahead')+'</span></div>'+
     plotted.map(a=>{
      const [rate,d,w,lo,hi,...seeds]=point(a),base=a==='control';
+     const link=pairIndex[a]?'<a class="caseLink" href="#compare-'+a+'">Watch TRPO fail and this strategy succeed →</a>':'';
      const sign=tone(d),limits=base?'Control':ci?delta(lo)+' to '+delta(hi):w+' / 3';
      const bars='<span class="plot '+sign+'" aria-hidden="true">'+(lo==null?'':'<i style="left:'+pos(lo)+'%;width:'+(pos(hi)-pos(lo))+'%"></i>')+'<b style="left:'+pos(d)+'%"></b></span>';
      return '<details data-id="'+a+'" class="method '+(base?'control':'')+'" '+(expanded.has(a)?'open':'')+'><summary><span class="methodTitle">'+methods[a][0]+'</span>'+
       '<strong>'+percent(rate)+'</strong><span class="change '+sign+'">'+(base?'—':delta(d))+'</span>'+bars+'<span class="interval">'+limits+'</span></summary>'+
       '<div class="explain"><p>'+methods[a][1]+'</p><div class="seeds">'+seeds.map((r,i)=>'<span>Seed '+[17,39,83][i]+' <b>'+percent(r)+'</b></span>').join('')+
-      (base?'':'<span>Ahead in <b>'+w+' of 3</b> seeds</span>')+'</div></div></details>';
+      (base?'':'<span>Ahead in <b>'+w+' of 3</b> seeds</span>')+'</div>'+link+'</div></details>';
     }).join('')+'<p class="guide">Select a row to see the algorithm and seed scores. Dots show the change from the matched control in percentage points. '+(ci?'Lines show paired 95% intervals.':'Intervals were not estimated for this measure.')+'</p>'+
     '<details class="expand" data-id="matrix" '+(expanded.has('matrix')?'open':'')+'><summary>Compare all six checkpoints</summary><div class="scroll" tabindex="0" role="region" aria-label="Round '+round+' checkpoint scores">'+table(plotted,m,s)+'</div><p class="aside">T2 and F are parallel branches from SWA. Soup3 averages SWA, T2 and F.</p></details>';
    for(const el of body.querySelectorAll('details'))el.addEventListener('toggle',()=>{

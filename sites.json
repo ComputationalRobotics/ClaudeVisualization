@@ -9,7 +9,7 @@
           "id": "2026-12-27-exp-1",
           "label": "Exp-1 · Baseline and two rounds of ablations",
           "date": "2026-12-27",
-          "summary": "Released Soup3 and 14 variants of the retrained baseline. 252 held-out objects, 45 runs, six checkpoints per run and 27 paired MuJoCo replays.",
+          "summary": "252 held-out objects and 45 runs. See 27 pairs for the released Soup3 policy and 141 matched MuJoCo comparisons where TRPO failed and one of eight variants succeeded.",
           "path": "generaldextrack/2026-12-27-exp-1/"
         }
       ]

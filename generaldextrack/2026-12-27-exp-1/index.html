@@ -9,10 +9,13 @@
 <link rel="stylesheet" href="player.css">
 <link rel="stylesheet" href="study.css">
 <script defer src="results.js"></script>
+<script defer src="case-index.js"></script>
 <script defer src="study.js"></script>
 <script defer src="three.min.js"></script>
 <script defer src="recordings.js"></script>
 <script defer src="player.js"></script>
+<script defer src="comparisons.js"></script>
+<link rel="stylesheet" href="comparisons.css">
 </head>
 <body id="top">
 <header class="mast">
@@ -34,6 +37,8 @@
 <div class="numbers"><div><b>79.0<span>%</span></b>Released policy</div><div><b>79.4<span>%</span></b>Retrained baseline</div></div>
 </div>
 </section>
+<div class="jumpToPairs"><b>When TRPO fails</b><span>141 side-by-side replays across eight strategies.</span>
+<a href="#round1-replays">Round 1 replays ↓</a><a href="#round2-replays">Round 2 replays ↓</a></div>
 <section id="replays">
 <div class="replayHead"><div><div class="kicker"><span class="signal"></span> Released Soup3 &nbsp; / &nbsp; MuJoCo</div><h2>One plan, two outcomes</h2></div>
 <div class="filters">
@@ -137,6 +142,12 @@
 <div class="findings"><div><strong>81.3%</strong>32 steps led on objects. The 16-step version reached 81.0% and beat the matched control for all three seeds.</div><div><strong>−13.62 pp</strong>Four-step autoregressive loss produced the largest drop. Both multi-step losses fell below the control for all three seeds.</div></div>
 <p>We tested five ideas inspired by <a href="https://arxiv.org/abs/2610.28480">SuperMimic</a> inside the same TRPO trainer. The eight variants change one setting each, including a fixed-weight control for the adaptive rule. Every variant runs from G5 through both branches. All comparisons use matched seeds 17, 39 and 83.</p>
 <div class="board" data-round="1"></div>
+<section class="matched" id="round1-replays" data-round="1" aria-labelledby="matched-title-1">
+<div class="kicker">Round 1 &nbsp; / &nbsp; MuJoCo &nbsp; / &nbsp; Final Soup3 policies</div>
+<h3 id="matched-title-1">Where the new policy succeeds</h3>
+<p class="matchIntro">Both policies chose the same plan independently. Each pair shares the training seed, test object, starting pose and noise condition. The rates below cover all 252 objects. Each change is relative to the retrained TRPO baseline of 79.4%.</p>
+<div class="viewerMount">Preparing comparisons…</div>
+</section>
 </section>
 <section class="chapter" id="round2">
 <div class="kicker">03 &nbsp; / &nbsp; Exp-1 &nbsp; / &nbsp; Round 2</div>
@@ -144,10 +155,39 @@
 <p class="lead">Geometry and attention together reached 80.7% on objects. Prediction error history reached 80.3% and had the best human endpoint score among the new variants at 26.3%.</p>
 <p>Six variants change world-model training or inputs. They keep the eight-step imagination horizon, the actor’s observations and the baseline policy update. All use the same three control runs as round 1. Extra simulator information enters only during training.</p>
 <div class="board" data-round="2"></div>
+<section class="matched" id="round2-replays" data-round="2" aria-labelledby="matched-title-2">
+<div class="kicker">Round 2 &nbsp; / &nbsp; MuJoCo &nbsp; / &nbsp; Final Soup3 policies</div>
+<h3 id="matched-title-2">Where the new policy succeeds</h3>
+<p class="matchIntro">Both policies chose the same plan independently. Each pair shares the training seed, test object, starting pose and noise condition. The rates below cover all 252 objects. Each change is relative to the retrained TRPO baseline of 79.4%.</p>
+<div class="viewerMount">Preparing comparisons…</div>
+</section>
 <details class="expand contrast" open><summary>Does combining geometry with attention help?</summary>
 <p>Adding geometry to attention gained <b>3.53 percentage points</b> on the object benchmark (95% interval +0.53 to +6.83). Adding attention to geometry gained <b>0.79 points</b> (−1.46 to +3.04). The interaction estimate is +3.00 points (−0.66 to +6.83), so these data leave the case for synergy open.</p>
 <p>Error history also beat state history by 0.66 points (−1.59 to +2.91). The three seeds leave substantial uncertainty about whether recording specific errors improves on ordinary memory.</p></details>
 </section>
+<template id="comparison-template">
+<div class="methodChoices" role="group" aria-label="Strategies above the final TRPO mean"></div>
+<div class="matchTools">
+<div class="matchFilter"><label class="field"><span class="caseNumber">Matched test case</span><select aria-label="Matched test case" class="caseSelect"></select></label>
+<div class="caseBrowse"><button class="previousCase icon-btn" aria-label="Previous matched case">←</button><button class="nextCase icon-btn" aria-label="Next matched case">→</button></div>
+</div>
+<div class="caseActions"><button data-jump="focus">Compare motion</button><button data-jump="finish">Show finish</button><a class="casePermalink" title="Direct link to this replay">Case link ↗</a></div>
+</div>
+<div class="matchPlayer" aria-busy="true"></div>
+<p class="explanationLine" aria-live="polite"></p>
+<details class="expand trajectory"><summary>Position error over time</summary>
+<div class="graphLegend"><span class="baselineTrace">Original TRPO</span><span class="variantTrace"></span><span>5 cm endpoint threshold</span></div>
+<div class="graph" aria-label="Position error in centimeters relative to the moving reference"></div>
+<p class="aside">Click the graph or use the playback slider to inspect any frame. Curves use the rendered center of mass. The final score uses the simulator’s last sensor reading, which can differ slightly.</p>
+</details>
+<details class="expand pairMethod"><summary>How we chose these cases</summary>
+<p>We include every strategy with a higher three-seed mean than the retrained TRPO control on the 252-object selected-plan benchmark. The positive differences are small and their 95% intervals include zero. These examples illustrate individual wins.</p>
+<p class="balance"></p>
+<p>We show Google Scanned Objects where both policies chose the same plan on the scan, TRPO failed and the variant succeeded. Each strategy opens with three different objects, one for each seed, followed by the remaining matched cases. We used the final Soup3 weights from each training run and reran the original evaluation batches in MuJoCo. Both players use the same time, camera and simplified display geometry.</p>
+<p class="recordCheck"></p><p class="trialInfo"></p>
+<a href="matched-trials.csv" download>Download measurements for every comparison ↓</a>
+</details>
+</template>
 <section class="chapter" id="data">
 <div class="kicker">04 &nbsp; / &nbsp; Evidence</div>
 <h2>How to read these results</h2>
@@ -158,13 +198,13 @@
 <div><h3>Transfer to human motion</h3>
 <p>The direct tests use clean inputs with one prescribed reference per trial. The 99 human clips comprise 27 OakInk2 clips and 12 each from DexCanvas, EgoHOR, HOI4D, HOT3D, HRDexDB and TACO. We report 17 DexYCB clips separately. The 96 planned clips provide a clean comparison.</p>
 <p>The 32-step policy scored 22.6% on human endpoints, below the baseline’s 25.6%. The leading object score therefore gives little evidence of broader transfer. These tests use the original Exp-1 splits throughout.</p>
-<div class="downloads"><a href="experiment.csv" download>All scores ↓</a><a href="contrasts.csv" download>Paired contrasts ↓</a></div>
+<div class="downloads"><a href="experiment.csv" download>All scores ↓</a><a href="contrasts.csv" download>Paired contrasts ↓</a><a href="matched-trials.csv" download>Replay measurements ↓</a></div>
 <p class="aside">CSV files include stage and seed results. Rates use a 0–1 scale. Changes and interval bounds use percentage points (pp). Empty bounds indicate that the report did not estimate an interval.</p>
 </div></div>
 </section>
 <footer>
 <h3>Data and rendering credits</h3>
-<p>GeneralDexTrack v2 · Exp-1, 27 December 2026. The 54 replay examples use simplified meshes from <a href="https://goo.gle/scanned-objects">Google Scanned Objects</a> by Google Research (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), and simplified <a href="https://github.com/google-deepmind/mujoco_menagerie/tree/main/sharpa_wave">Sharpa Wave</a> geometry from MuJoCo Menagerie (Apache 2.0). Three.js r160 renders recorded poses in your browser. <a href="licenses.txt">License notices</a>.</p>
+<p>GeneralDexTrack v2 · Exp-1, 27 December 2026. The 54 released-policy examples and 141 matched Exp-1 pairs use simplified meshes from <a href="https://goo.gle/scanned-objects">Google Scanned Objects</a> by Google Research (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), and simplified <a href="https://github.com/google-deepmind/mujoco_menagerie/tree/main/sharpa_wave">Sharpa Wave</a> geometry from MuJoCo Menagerie (Apache 2.0). Three.js r160 renders recorded poses in your browser. <a href="licenses.txt">License notices</a>.</p>
 <p>All other datasets appear as aggregate results or descriptions only. Their respective source terms apply. No human recordings or training meshes are distributed here.</p>
 <div><a href="../../">← All websites</a><a href="#top">Back to top ↑</a></div>
 </footer>

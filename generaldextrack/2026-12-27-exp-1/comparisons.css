@@ -1,0 +1,101 @@
+.jumpToPairs,.matchTools,.caseBrowse,.caseActions,.graphLegend{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.jumpToPairs{padding:12px 16px;margin-bottom:24px;background:#e5f2eb;font-size:14px;border-radius:8px}
+.jumpToPairs span{color:#3e5853;margin-right:auto}
+.jumpToPairs a,.caseLink,.casePermalink{font-weight:600;text-decoration:none}
+.jumpToPairs a:hover,.caseLink:hover,.casePermalink:hover{text-decoration:underline}
+.jumpToPairs a+a{margin-left:8px}
+.caseLink{display:inline-block;margin-top:12px;font-size:14px}
+.matched{margin-top:46px}
+.matched h3{text-wrap:balance;font-size:clamp(25px,2.65vw,34px);letter-spacing:-.04em;margin:7px 0 9px}
+.matchIntro{max-width:88ch}
+.methodChoices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:22px 0 20px}
+.matched[data-round="2"] .methodChoices{grid-template-columns:repeat(5,minmax(0,1fr))}
+
+.methodChoices button{display:flex;min-width:0;white-space:normal;flex-direction:column;align-items:stretch;justify-content:space-between;padding:14px 16px;text-align:left;line-height:1.28;gap:7px;font-size:15px;letter-spacing:-.02em;border-radius:9px}
+.methodChoices button[aria-pressed=true]{color:#fff;background:#14373b;border-color:#14373b}
+.methodChoices button:hover{box-shadow:0 0 0 1px #096b61}
+.methodChoices button span{font-size:19px;font-variant-numeric:tabular-nums}
+.methodChoices button b{display:inline-block;font-size:13px;font-weight:550;margin-left:5px;color:#096657;white-space:nowrap;letter-spacing:0}
+.methodChoices button[aria-pressed=true] b{color:#a0eed1}
+.methodChoices strong{font-weight:600;overflow-wrap:anywhere;text-wrap:balance}
+.matchTools{justify-content:space-between;align-items:flex-end;margin:0 0 12px}
+.matchFilter{display:flex;align-items:flex-end;gap:6px;min-width:0;max-width:100%}
+.matchFilter label{flex:1}.caseSelect{width:100%;min-width:350px;font-variant-numeric:tabular-nums}
+.caseBrowse{gap:4px;flex-wrap:nowrap}
+.caseBrowse button{font-size:20px}
+.caseActions{gap:7px;font-size:14px}
+.casePermalink{padding:5px 0 5px 8px}
+.matchPlayer [data-part=msg]{display:grid;place-items:center;min-height:calc(clamp(285px,26.7vw,342px) + 80px);background:#23384b;color:white;font-size:14px}
+.matchPlayer [data-part=reset]{white-space:nowrap}
+.matchPlayer .meta{font-size:14px}
+
+.matchPlayer .panel+.panel .foot div:first-child b{color:var(--blue)}
+.matchPlayer .legend{padding-bottom:10px}
+.explanationLine{padding:11px 16px;background:#ecf2f0;border-left:3px solid var(--blue);font-size:14px}
+.matched .expand{margin:0}
+.trialInfo{font-variant-numeric:tabular-nums}
+.graphLegend{font-size:13px;color:#294745;gap:14px;margin:16px 0;line-height:1.3}
+.graphLegend span:before{content:"";display:inline-block;width:18px;margin:0 6px 3px 0;border-bottom:3px solid #b8462c}
+.graphLegend .variantTrace:before{border-color:#057166}
+.graphLegend span:last-child:before{border-bottom:2px dashed #849692}
+.graph{margin:22px 6px 10px 0;position:relative;padding-left:52px;font-size:13px;font-variant-numeric:tabular-nums}
+.plotWrap{width:100%;height:124px;position:relative;cursor:crosshair}
+.plotWrap svg{width:100%;height:100%;overflow:visible;background:#f2f6f3;border-bottom:1px solid #afbcb8;border-left:1px solid #afbcb8;display:block}
+.plotWrap path{fill:none;stroke-width:2;vector-effect:non-scaling-stroke}
+.plotWrap path:first-child{stroke-width:1}
+.yTop,.yZero{position:absolute;right:calc(100% - 7px);transform:translateX(100%);white-space:nowrap;line-height:1}
+.yTop{top:-5px}.yZero{top:117px}
+.timeCursor{display:block;position:absolute;top:0;bottom:0;width:2px;background:#182e39;border:0}
+.xAxis{display:flex;justify-content:space-between;font-size:12px;margin-top:2px}
+.graphValues{font-size:14px;color:var(--ink);text-align:center;padding:20px 2px 0;margin-left:-52px}
+@media(min-width:1141px){.matched[data-round="2"] .methodChoices button{font-size:14px;padding:14px 12px}}
+@media(max-width:1140px){
+ .methodChoices button{padding:12px;font-size:14px}.methodChoices button span{font-size:17px}
+ .methodChoices button b{font-size:12px}
+ .matchTools{gap:10px}
+ .caseSelect{min-width:0}
+ .jumpToPairs span{display:none}.jumpToPairs b{margin-right:auto}
+}
+@media(max-width:860px){
+ .matched[data-round="2"] .methodChoices{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .matchPlayer [data-part=reset]{margin-left:auto}
+ .caseActions,.matchFilter{width:100%}
+ .caseActions a{margin-left:auto}
+}
+@media(max-width:650px){
+ .jumpToPairs{gap:6px 12px;font-size:13px}.jumpToPairs b{flex-basis:100%}.jumpToPairs a+a{margin:0}
+ .matched{margin-top:36px}
+ .methodChoices,.matched[data-round="2"] .methodChoices{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ .methodChoices button{font-size:13px;padding:10px;gap:6px}
+ .methodChoices button:last-child{grid-column:1/-1;align-items:center;flex-direction:row}
+ .methodChoices button span{font-size:15px}
+ .methodChoices button b{font-size:12px;margin-left:3px}
+ .caseSelect{font-size:13px;padding:6px}
+ .caseActions button,.caseActions a{font-size:13px;padding:5px 8px}
+ .caseActions a{padding-right:0}
+ .matchPlayer .meta{font-size:12px}
+ .matchPlayer .foot{padding:7px 10px}
+ .matchPlayer .view{height:clamp(194px,53vw,248px)}
+ .matchPlayer [data-part=reset]{margin-left:0}
+ .matchPlayer [data-part=msg]{min-height:calc(2 * clamp(194px,53vw,248px) + 114px)}
+ .explanationLine{padding:10px 13px}
+ .graphLegend{gap:8px;font-size:12px}.graphValues{font-size:12px}
+}
+@media(max-width:405px){
+ .caseActions{gap:4px}
+ .caseActions button,.caseActions a{font-size:12px;padding:4px 5px}
+ .caseBrowse button{width:28px}
+ .matchPlayer .hud{left:9px;right:9px}
+ .methodChoices button{padding:9px 7px}
+ .methodChoices button b{font-size:11px}
+ .methodChoices button:last-child span{flex-shrink:0}
+}
+@media(max-width:370px){
+ .matchPlayer .meta{font-size:11px;max-width:65%;white-space:normal}
+ .matchPlayer .hud{gap:3px}
+ .caseSelect{font-size:12px}
+ .caseNumber{font-size:11px}
+ .caseActions button,.caseActions a{font-size:11px}
+ .methodChoices button:last-child span{flex-shrink:1}
+ .methodChoices button:last-child{gap:4px}
+}
