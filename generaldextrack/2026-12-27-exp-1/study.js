@@ -1,5 +1,9 @@
 'use strict';
 const experimentMethods={
+  plus:['Exp-1+ · Combined','Use 16 imagined steps. The world model combines privileged geometry, fingertip attention and eight steps of prediction errors. A directional derivative loss uses 8,192 additional perturbed MuJoCo steps per update. The deployed actor still sees 128 object points.'],
+  p256:['256 points','Give the actor all 256 cached object samples. The first 128 match the baseline. Keep the PointNet architecture and all optimizer settings fixed.'],
+  p512:['512 points','Add 256 surface samples, drawn by triangle area with a fixed per-object seed. Use all 512 points in actor updates, imagined actions and testing.'],
+  p1024:['1,024 points','Add another 512 surface samples. The actor encodes 1,024 object points and 64 scene slots at every step. The critic and world model keep their original 128 object points.'],
   control:['Original TRPO','Equal normalized GAE and model gradients, one-step model loss, eight imagined steps and gradients through the first policy action.'],
   h16:['16-step imagination','Double the imagined rollout from 8 to 16 steps. Keep the one-step model loss and first-action policy gradient.'],
   h32:['32-step imagination','Imagine 32 steps, four times the baseline horizon. Keep the same model loss and gradient rule.'],
@@ -18,7 +22,8 @@ const experimentMethods={
  };
 (() => {
  const methods=experimentMethods;
- const rounds=[[],['control','h16','h32','ar4','ar8','bptt','reference','gate','fixed03'],['control','jacobian','errors','history','geometry','attention','geoattn']];
+ const rounds=[[],['control','h16','h32','ar4','ar8','bptt','reference','gate','fixed03'],['control','jacobian','errors','history','geometry','attention','geoattn'],['control','h16','h32','geoattn','plus'],['control','p256','p512','p1024']];
+ const labels=['','Round 1','Round 2','Exp-1+','Exp-1.1'];
  const metrics={
   exam:['Selected plan · 252 objects','79.0%'],all_plans:['All six plans · 252 objects','72.5%'],planned:['Clean planned · 96','76.0%'],
   human:['Human endpoint · 99','24.2%'],human_path:['Human full path · 99','4.0%'],dexycb:['DexYCB endpoint · 17','5.9%']
@@ -55,15 +60,16 @@ const experimentMethods={
    body.innerHTML='<div class="plotHead"><span>Algorithm · '+checkpoints[s]+'</span><span>Success</span><span>Δ (pp)</span><div><span>−'+limit+'</span><span>0</span><span>+'+limit+'</span></div><span>'+(ci?'95% interval (pp)':'Seeds ahead')+'</span></div>'+
     plotted.map(a=>{
      const [rate,d,w,lo,hi,...seeds]=point(a),base=a==='control';
-     const link=pairIndex[a]?'<a class="caseLink" href="#compare-'+a+'">Watch TRPO fail and this strategy succeed →</a>':'';
+     const link=pairIndex[a]?'<a class="caseLink" href="#compare-'+a+'">Watch final object tests where TRPO failed and this policy succeeded →</a>':'';
+     const label=round===4&&base?'Original TRPO · 128 points':methods[a][0];
      const sign=tone(d),limits=base?'Control':ci?delta(lo)+' to '+delta(hi):w+' / 3';
      const bars='<span class="plot '+sign+'" aria-hidden="true">'+(lo==null?'':'<i style="left:'+pos(lo)+'%;width:'+(pos(hi)-pos(lo))+'%"></i>')+'<b style="left:'+pos(d)+'%"></b></span>';
-     return '<details data-id="'+a+'" class="method '+(base?'control':'')+'" '+(expanded.has(a)?'open':'')+'><summary><span class="methodTitle">'+methods[a][0]+'</span>'+
+     return '<details data-id="'+a+'" class="method '+(base?'control':'')+'" '+(expanded.has(a)?'open':'')+'><summary><span class="methodTitle">'+label+'</span>'+
       '<strong>'+percent(rate)+'</strong><span class="change '+sign+'">'+(base?'—':delta(d))+'</span>'+bars+'<span class="interval">'+limits+'</span></summary>'+
       '<div class="explain"><p>'+methods[a][1]+'</p><div class="seeds">'+seeds.map((r,i)=>'<span>Seed '+[17,39,83][i]+' <b>'+percent(r)+'</b></span>').join('')+
       (base?'':'<span>Ahead in <b>'+w+' of 3</b> seeds</span>')+'</div>'+link+'</div></details>';
     }).join('')+'<p class="guide">Select a row to see the algorithm and seed scores. Dots show the change from the matched control in percentage points. '+(ci?'Lines show paired 95% intervals.':'Intervals were not estimated for this measure.')+'</p>'+
-    '<details class="expand" data-id="matrix" '+(expanded.has('matrix')?'open':'')+'><summary>Compare all six checkpoints</summary><div class="scroll" tabindex="0" role="region" aria-label="Round '+round+' checkpoint scores">'+table(plotted,m,s)+'</div><p class="aside">T2 and F are parallel branches from SWA. Soup3 averages SWA, T2 and F.</p></details>';
+    '<details class="expand" data-id="matrix" '+(expanded.has('matrix')?'open':'')+'><summary>Compare all six checkpoints</summary><div class="scroll" tabindex="0" role="region" aria-label="'+labels[round]+' checkpoint scores">'+table(plotted,m,s)+'</div><p class="aside">T2 and F are parallel branches from SWA. Soup3 averages SWA, T2 and F.</p></details>';
    for(const el of body.querySelectorAll('details'))el.addEventListener('toggle',()=>{
     if(el.isConnected)el.open?expanded.add(el.dataset.id):expanded.delete(el.dataset.id);
    });

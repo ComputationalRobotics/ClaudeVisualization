@@ -6,7 +6,7 @@ const replaySignals = (() => {
   const norm=(a,i)=>Math.hypot(a[i],a[i+1],a[i+2]);
   const ns='http://www.w3.org/2000/svg';
   const N=n=>n.toFixed(2)+' N';
-  // One file per object, shared across the three viewers and usable offline.
+  // One file per object, shared across the viewers and usable offline.
   const files=new Map(),requests=new Map();
   function register(obj,tracks){files.set(obj,tracks)}
   function load(obj){
@@ -14,7 +14,7 @@ const replaySignals = (() => {
     if(!requests.has(obj)){
       const p=new Promise((resolve,reject)=>{
         const script=document.createElement('script');
-        script.src='signals/'+obj+'.js';
+        script.src='signals/'+obj+'.js?v=dec29';
         script.onload=()=>files.has(obj)?resolve(files.get(obj)):reject(new Error('No sensor data for '+obj));
         script.onerror=()=>reject(new Error('Could not load sensor data for '+obj));
         document.head.append(script);
@@ -27,9 +27,9 @@ const replaySignals = (() => {
   async function decode(obj,t,unpack){
     const key=t.signalKey||('soup-'+t.p+'-'+t.l);
     const a=new Float32Array(await unpack((await load(obj))[key]));
-    const cloud=Array.from({length:128},(_,i)=>vec(a,i*3));
+    const cloud=Array.from({length:t.pointCount||128},(_,i)=>vec(a,i*3));
     const frames=[];
-    let o=384;
+    let o=3*cloud.length;
     for(let i=0;i<t.n;i++){
       const p=vec(a,o),q=new Q(a[o+4],a[o+5],a[o+6],a[o+3]).normalize();
       const net=norm(a,o+7),touch=a.subarray(o+10,o+15),count=a[o+15];

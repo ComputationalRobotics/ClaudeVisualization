@@ -99,3 +99,7 @@
  .methodChoices button:last-child span{flex-shrink:1}
  .methodChoices button:last-child{gap:4px}
 }
+.matched .methodChoices:has(button:only-child){grid-template-columns:1fr}
+.methodChoices button:only-child{flex-direction:row;align-items:center;gap:10px;cursor:default}
+.methodChoices button:only-child span{white-space:nowrap}
+@media(max-width:450px){.methodChoices button:only-child{flex-direction:column;align-items:flex-start}}

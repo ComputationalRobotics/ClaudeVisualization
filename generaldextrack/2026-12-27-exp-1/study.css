@@ -164,3 +164,7 @@ footer div{margin-top:24px;font-weight:600}
 }
 @media(max-width:370px){.links a{font-size:12px}.switches{display:grid;grid-template-columns:1fr}.kicker{font-size:10px}.kicker i{margin:0 2px}.numbers{gap:20px}.plotHead,.method summary{padding:12px 9px;grid-template-columns:1fr 55px 54px}.methodTitle{overflow-wrap:anywhere}.numbers{font-size:13px}}
 main.page{padding:0}
+.links{gap:clamp(12px,2vw,28px);flex-wrap:wrap}
+.links a,.home{white-space:nowrap}
+@media(max-width:965px){nav{align-items:flex-start;flex-direction:column;gap:8px;padding:12px 0}.links{width:100%;justify-content:space-between}}
+@media(max-width:650px){.links{display:grid;grid-template-columns:repeat(4,1fr);gap:6px 12px}}

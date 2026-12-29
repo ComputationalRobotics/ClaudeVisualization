@@ -17,13 +17,13 @@
     {
       "id": "generaldextrack",
       "title": "GeneralDexTrack",
-      "description": "A simulated hand learns to pick up and place unfamiliar objects. Replay paired successes and failures, then explore both rounds of training ablations.",
+      "description": "A simulated hand learns to pick up and place unfamiliar objects. Replay paired successes and failures, then explore how training and scan density change the results.",
       "data": [
         {
           "id": "2026-12-27-exp-1",
-          "label": "Exp-1 · Baseline and two rounds of ablations",
-          "date": "2026-12-27",
-          "summary": "252 held-out objects and 45 runs. Inspect the policy’s scan and hand–object forces in 27 released Soup3 pairs and 141 matched comparisons across eight variants.",
+          "label": "Exp-1, Exp-1+ and Exp-1.1 · Training and scan density",
+          "date": "2026-12-29",
+          "summary": "Exp-1+ reached 82.45% on 252 held-out objects. Compare 57 runs and inspect policy scans and contact forces in 27 released Soup3 pairs and 179 matched comparisons.",
           "path": "generaldextrack/2026-12-27-exp-1/"
         }
       ]

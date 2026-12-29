@@ -3,21 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>GeneralDexTrack · Exp-1 | Computational Robotics</title>
-<meta name="description" content="How well can a simulated hand pick up a new object? Replay successful and failed grasps, then explore 14 training changes over six checkpoints and three seeds.">
+<title>GeneralDexTrack · Exp-1, Exp-1+ and Exp-1.1 | Computational Robotics</title>
+<meta name="description" content="How well can a simulated hand pick up a new object? Replay successful and failed grasps, then explore 18 training changes over six checkpoints and three seeds.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23112830'/%3E%3Cpath fill='none' stroke='%239defbc' stroke-width='3' d='M5 24Q14 -9 27 24M9 24Q15 4 23 24'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="player.css">
-<link rel="stylesheet" href="study.css">
-<script defer src="results.js"></script>
-<script defer src="case-index.js"></script>
-<script defer src="study.js?v=inputs1"></script>
+<link rel="stylesheet" href="study.css?v=dec29">
+<script defer src="results.js?v=dec29"></script>
+<script defer src="case-index.js?v=dec29"></script>
+<script defer src="study.js?v=dec29"></script>
 <script defer src="three.min.js"></script>
 <script defer src="recordings.js"></script>
 <link rel="stylesheet" href="signals.css">
-<script defer src="signals.js"></script>
+<script defer src="signals.js?v=dec29"></script>
 <script defer src="player.js?v=signals1"></script>
-<script defer src="comparisons.js?v=signals1"></script>
-<link rel="stylesheet" href="comparisons.css">
+<script defer src="comparisons.js?v=dec29"></script>
+<link rel="stylesheet" href="comparisons.css?v=dec29">
 <link rel="stylesheet" href="architecture.css">
 <script defer src="frames.js"></script>
 <script defer src="architecture.js"></script>
@@ -27,23 +27,23 @@
 <nav class="page">
 <a href="../../" class="home" aria-label="Computational Robotics website menu">
 <svg width="31" height="31" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="6" fill="#132e35"/><path fill="none" stroke="#9defbc" stroke-width="2" d="M5 24Q14 -9 27 24M9 24Q15 4 23 24M13 24Q16 16 19 24"/></svg>Computational Robotics</a>
-<div class="links"><a href="#replays">Replays</a><a href="#baseline">Baseline</a><a href="#architecture">Policy</a><a href="#round1">Round 1</a><a href="#round2">Round 2</a><a href="#data">Data ↓</a></div>
+<div class="links"><a href="#replays">Replays</a><a href="#baseline">Baseline</a><a href="#architecture">Policy</a><a href="#round1">Round 1</a><a href="#round2">Round 2</a><a href="#exp-plus">Exp-1+</a><a href="#exp-points">Exp-1.1</a><a href="#data">Data ↓</a></div>
 </nav>
 </header>
 <main class="page">
 <section class="hero">
 <div>
-<div class="kicker">Exp-1 <i></i> Dexterous manipulation <i></i> 27 Dec 2026</div>
+<div class="kicker">Exp-1 <i></i> Dexterous manipulation <i></i> 29 Dec 2026</div>
 <h1>GeneralDexTrack</h1>
-<p>Can a single hand policy pick up and place an unfamiliar object from an imperfect scan? We tested 14 changes to the way it learns.</p>
+<p>Can a single hand policy pick up and place an unfamiliar object from an imperfect scan? Across 18 training variants, the combined Exp-1+ policy had the highest mean success rate. A denser scan alone gave a smaller gain.</p>
 </div>
 <div class="overview">
 <div class="kicker">Soup3 &nbsp; / &nbsp; 252 held-out objects</div>
-<div class="numbers"><div><b>79.0<span>%</span></b>Released policy</div><div><b>79.4<span>%</span></b>Retrained baseline</div></div>
+<div class="numbers"><div><b>79.4<span>%</span></b>Retrained TRPO</div><div><b>82.5<span>%</span></b>Exp-1+ combined</div></div>
 </div>
 </section>
-<div class="jumpToPairs"><b>When TRPO fails</b><span>141 side-by-side replays across eight strategies.</span>
-<a href="#round1-replays">Round 1 replays ↓</a><a href="#round2-replays">Round 2 replays ↓</a></div>
+<div class="jumpToPairs"><b>When TRPO fails</b><span>179 paired replays across ten strategies.</span>
+<a href="#round1-replays">Round 1 ↓</a><a href="#round2-replays">Round 2 ↓</a><a href="#compare-plus">Exp-1+ ↓</a><a href="#compare-p1024">Exp-1.1 ↓</a></div>
 <section id="replays">
 <div class="replayHead"><div><div class="kicker"><span class="signal"></span> Released Soup3 &nbsp; / &nbsp; MuJoCo</div><h2>One plan, two outcomes</h2></div>
 <div class="filters">
@@ -209,7 +209,7 @@
 <section class="chapter" id="round1">
 <div class="kicker">02 &nbsp; / &nbsp; Exp-1 &nbsp; / &nbsp; Round 1</div>
 <h2>How far should the policy imagine?</h2>
-<p class="lead">Longer imagination gave the highest mean object scores. Training the one-step model recursively on four or eight predicted steps hurt performance. These are different changes to how the policy uses its model.</p>
+<p class="lead">Longer imagination gave the highest mean object scores in round 1. Training the one-step model recursively on four or eight predicted steps hurt performance. These are different changes to how the policy uses its model.</p>
 <div class="findings"><div><strong>81.3%</strong>32 steps led on objects. The 16-step version reached 81.0% and beat the matched control for all three seeds.</div><div><strong>−13.62 pp</strong>Four-step autoregressive loss produced the largest drop. Both multi-step losses fell below the control for all three seeds.</div></div>
 <p>We tested five ideas inspired by <a href="https://arxiv.org/abs/2610.28480">SuperMimic</a> inside the same TRPO trainer. The eight variants change one setting each, including a fixed-weight control for the adaptive rule. Every variant runs from G5 through both branches. All comparisons use matched seeds 17, 39 and 83.</p>
 <div class="board" data-round="1"></div>
@@ -236,6 +236,41 @@
 <p>Adding geometry to attention gained <b>3.53 percentage points</b> on the object benchmark (95% interval +0.53 to +6.83). Adding attention to geometry gained <b>0.79 points</b> (−1.46 to +3.04). The interaction estimate is +3.00 points (−0.66 to +6.83), so these data leave the case for synergy open.</p>
 <p>Error history also beat state history by 0.66 points (−1.59 to +2.91). The three seeds leave substantial uncertainty about whether recording specific errors improves on ordinary memory.</p></details>
 </section>
+<section class="chapter" id="exp-plus">
+<div class="kicker">04 &nbsp; / &nbsp; Exp-1+ &nbsp; / &nbsp; Combined training</div>
+<h2>Do the gains carry over when combined?</h2>
+<p class="lead">Exp-1+ reached <b>82.45%</b> on 252 unseen objects. It beat the 79.41% TRPO control in every seed. The lead was 1.37 points after G5 and 3.04 points after Soup3 averaging.</p>
+<div class="findings"><div><strong>+3.04 pp</strong>The paired 95% interval against TRPO spans +0.26 to +6.08 points. The gain over 32-step imagination alone was 1.19 points, with an interval from −1.15 to +3.66.</div><div><strong>23.6%</strong>On the 99 human motions, endpoint success fell from 25.6%. The object improvement did not extend to this test.</div></div>
+<div class="spread">
+<div><h3>Longer rollouts and richer contact cues</h3>
+<p>We doubled imagination from 8 to 16 steps. At each imagined step the world model computes local distances and normals from the simulator’s collision geometry. Each fingertip also attends to nearby points in the observed scan.</p></div>
+<div><h3>Remembering errors and testing sensitivity</h3>
+<p>The model reads the last eight actions and prediction errors. Small paired action changes in MuJoCo teach it how the next state responds. This directional derivative loss costs 8,192 extra simulator steps per update.</p></div>
+</div>
+<p>We trained from G5 on the original data with seeds 17, 39 and 83. The actor still uses 128 scan points at deployment. The one-step model loss and equal weighting of the two policy gradients stay in place. This test measures the joint effect of the changes.</p>
+<div class="board" data-round="3"></div>
+<section class="matched" id="round3-replays" data-round="3" aria-labelledby="matched-title-3">
+<div class="kicker">Exp-1+ &nbsp; / &nbsp; MuJoCo &nbsp; / &nbsp; Final Soup3 policies</div>
+<h3 id="matched-title-3">Where Exp-1+ recovered a failed grasp or placement</h3>
+<p class="matchIntro">Across 2,268 trials, Exp-1+ turned 178 failures into successes and lost 109 successes. Explore all 22 Google Scanned Objects trials where both policies chose the same plan and only Exp-1+ succeeded. The training seed, starting pose and noise condition match in each pair.</p>
+<div class="viewerMount">Preparing comparisons…</div>
+</section>
+</section>
+<section class="chapter" id="exp-points">
+<div class="kicker">05 &nbsp; / &nbsp; Exp-1.1 &nbsp; / &nbsp; Actor input</div>
+<h2>Does a denser partial scan help?</h2>
+<p class="lead">Doubling the object points from 128 to 256 tied the baseline. At 512 points success fell to 78.53%. At 1,024 it rose to 80.03%. More points did not consistently improve the result.</p>
+<div class="findings"><div><strong>+0.62 pp</strong>Only 1,024 points beat the 128-point mean. All three seeds improved, but the paired 95% interval spans −1.90 to +3.04 points.</div><div><strong>22.9%</strong>The 1,024-point policy also fell below the baseline’s 25.6% on the human endpoint test. No density beat the baseline on that measure.</div></div>
+<p>We returned to original TRPO with eight imagined steps. Only the actor receives extra samples, both in imagination and at test time. The PointNet architecture, 64 scene slots, training budget and original data stay fixed. The critic and world model each keep 128 object points.</p>
+<p>Each larger cloud includes the previous samples. The first 256 come from the scan cache. Further points are sampled by surface area. In the 252-object test, the actor sees the imperfect scan even when the simulator uses the true object. Denser sampling cannot reveal a missing surface.</p>
+<div class="board" data-round="4"></div>
+<section class="matched" id="round4-replays" data-round="4" aria-labelledby="matched-title-4">
+<div class="kicker">Exp-1.1 &nbsp; / &nbsp; MuJoCo &nbsp; / &nbsp; Final Soup3 policies</div>
+<h3 id="matched-title-4">Compare 128 and 1,024 points on the same plan</h3>
+<p class="matchIntro">The denser scan turned 150 failures into successes and lost 136 successes across 2,268 trials. These 16 matched Google Scanned Objects wins share the plan, training seed, starting pose and noise condition. Toggle the blue scan overlay to compare the actual input samples.</p>
+<div class="viewerMount">Preparing comparisons…</div>
+</section>
+</section>
 <template id="comparison-template">
 <div class="methodChoices" role="group" aria-label="Strategies above the final TRPO mean"></div>
 <div class="matchTools">
@@ -252,7 +287,7 @@
 <p class="aside">Click the graph or use the playback slider to inspect any frame. Curves use the rendered center of mass. The final score uses the simulator’s last sensor reading, which can differ slightly.</p>
 </details>
 <details class="expand pairMethod"><summary>How we chose these cases</summary>
-<p>We include every strategy with a higher three-seed mean than the retrained TRPO control on the 252-object selected-plan benchmark. The positive differences are small and their 95% intervals include zero. These examples illustrate individual wins.</p>
+<p>We include every strategy with a higher three-seed mean than the retrained TRPO control on the 252-object selected-plan benchmark. The examples illustrate individual wins. Only the Exp-1+ interval for the final object gain over TRPO excludes zero.</p>
 <p class="balance"></p>
 <p>We show Google Scanned Objects where both policies chose the same plan on the scan, TRPO failed and the variant succeeded. Each strategy opens with three different objects, one for each seed, followed by the remaining matched cases. We used the final Soup3 weights from each training run and reran the original evaluation batches in MuJoCo. Both players use the same time, camera and simplified display geometry.</p>
 <p class="recordCheck"></p><p class="trialInfo"></p>
@@ -260,24 +295,24 @@
 </details>
 </template>
 <section class="chapter" id="data">
-<div class="kicker">04 &nbsp; / &nbsp; Evidence</div>
+<div class="kicker">06 &nbsp; / &nbsp; Evidence</div>
 <h2>How to read these results</h2>
 <div class="spread">
-<div><h3>45 runs, 270 checkpoints</h3><p>The two rounds share one three-seed control. Each run contributes six fixed checkpoints and the same policy budget. Together they used 22,979,543,040 policy transitions. Jacobian supervision used an additional 47,874,048 simulator probes.</p>
-<p>Paired 95% intervals resample training seeds and object IDs within source 4,000 times, keeping repeated trials together. The positive final object gains all have intervals that include zero. These comparisons are exploratory, with three seeds, repeated use of the benchmark and no multiple-testing adjustment.</p>
+<div><h3>57 runs, 342 checkpoints</h3><p>All four studies share one three-seed control. Each run contributes six fixed checkpoints and the same policy budget. Together they used 29,107,421,184 policy transitions. The Jacobian and Exp-1+ runs together used 95,748,096 additional simulator probes.</p>
+<p>Paired 95% intervals resample training seeds and object IDs within source 4,000 times, keeping repeated trials together. Only Exp-1+ had a positive final object gain over TRPO with an interval above zero. These comparisons are exploratory, with three seeds, repeated use of the benchmark and no multiple-testing adjustment.</p>
 <p>Each method has its own training history. Stage scores show where differences appeared. Isolating the causal effect at a single stage would require switching methods at an identical parent checkpoint.</p></div>
 <div><h3>Transfer to human motion</h3>
 <p>The direct tests use clean inputs with one prescribed reference per trial. The 99 human clips comprise 27 OakInk2 clips and 12 each from DexCanvas, EgoHOR, HOI4D, HOT3D, HRDexDB and TACO. We report 17 DexYCB clips separately. The 96 planned clips provide a clean comparison.</p>
-<p>The 32-step policy scored 22.6% on human endpoints, below the baseline’s 25.6%. The leading object score therefore gives little evidence of broader transfer. These tests use the original Exp-1 splits throughout.</p>
+<p>The 32-step, Exp-1+ and 1,024-point policies scored 22.6%, 23.6% and 22.9% on human endpoints, all below the baseline’s 25.6%. These tests use the original Exp-1 splits throughout.</p>
 <div class="downloads"><a href="experiment.csv" download>All scores ↓</a><a href="contrasts.csv" download>Paired contrasts ↓</a><a href="matched-trials.csv" download>Replay measurements ↓</a></div>
 <p class="aside">CSV files include stage and seed results. Rates use a 0–1 scale. Changes and interval bounds use percentage points (pp). Empty bounds indicate that the report did not estimate an interval.</p>
 </div></div>
 </section>
 <footer>
 <h3>Replay validation</h3>
-<p>We reran 260 distinct MuJoCo trajectories to recover the policy observations and contact forces. All 73,418 recorded frames reproduced the saved hand and object poses. We checked the scan against the actor’s point input and the sum of hand contact vectors against MuJoCo’s net force sensor. Some comparisons reuse the same TRPO failure.</p>
+<p>We reran 302 distinct MuJoCo trajectories to recover the policy observations and contact forces. All 85,160 recorded frames reproduced the saved hand and object poses. We checked the scan against the actor’s point input and the sum of hand contact vectors against MuJoCo’s net force sensor. Some comparisons reuse the same TRPO failure.</p>
 <h3>Data and rendering credits</h3>
-<p>GeneralDexTrack v2 · Exp-1, 27 December 2026. The 54 released-policy examples and 141 matched Exp-1 pairs use simplified meshes from <a href="https://goo.gle/scanned-objects">Google Scanned Objects</a> by Google Research (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), and simplified <a href="https://github.com/google-deepmind/mujoco_menagerie/tree/main/sharpa_wave">Sharpa Wave</a> geometry from MuJoCo Menagerie (Apache 2.0). Three.js r160 renders recorded poses in your browser. <a href="licenses.txt">License notices</a>.</p>
+<p>GeneralDexTrack v2 · Exp-1, Exp-1+ and Exp-1.1 · 29 December 2026. The 54 released-policy examples and 179 matched pairs use simplified meshes from <a href="https://goo.gle/scanned-objects">Google Scanned Objects</a> by Google Research (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), and simplified <a href="https://github.com/google-deepmind/mujoco_menagerie/tree/main/sharpa_wave">Sharpa Wave</a> geometry from MuJoCo Menagerie (Apache 2.0). Three.js r160 renders recorded poses in your browser. <a href="licenses.txt">License notices</a>.</p>
 <p>All other datasets appear as aggregate results or descriptions only. Their respective source terms apply. No human recordings or training meshes are distributed here.</p>
 <div><a href="../../">← All websites</a><a href="#top">Back to top ↑</a></div>
 </footer>

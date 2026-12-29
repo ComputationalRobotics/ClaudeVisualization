@@ -1,6 +1,7 @@
 'use strict';
 (() => {
-  const rounds = {1:['h16','h32','fixed03'],2:['geoattn','errors','jacobian','geometry','history']};
+  const rounds = {1:['h16','h32','fixed03'],2:['geoattn','errors','jacobian','geometry','history'],3:['plus'],4:['p1024']};
+  const labels = {1:'Round 1',2:'Round 2',3:'Exp-1+',4:'Exp-1.1'};
   const names = {fixed03:'Fixed weight 0.3',geometry:'Privileged geometry'};
   const title = arm => names[arm] || experimentMethods[arm][0];
   const noise = ['Exact pose','Noise level 1','Noise level 2'];
@@ -13,7 +14,7 @@
     if(loads.has(arm)) return loads.get(arm);
     const request=new Promise((resolve,reject)=>{
       const tag=document.createElement('script');
-      tag.src='replays/'+arm+'.js';
+      tag.src='replays/'+arm+'.js?v=dec29';
       tag.onload=()=>pairMedia[arm]?resolve(pairMedia[arm]):reject(new Error('Missing trial data'));
       tag.onerror=()=>reject(new Error('Unable to load '+arm+' replays'));
       document.head.append(tag);
@@ -64,7 +65,12 @@
       playerRoot.append(part);
     }
     get('.scenes').replaceChildren();
-    get('.player').setAttribute('aria-label','Round '+r+' matched policy playback');
+    get('.player').setAttribute('aria-label',labels[r]+' matched policy playback');
+    if(r==='4'){
+      get('[name=scan]').closest('label').append(' · 128 / 1,024');
+      const help=get('.sensorBar details p');
+      help.innerHTML=help.innerHTML.replace('the 128 object points','the object points (128 on the left and 1,024 on the right)');
+    }
     const viewer=createReplayPlayer(playerRoot,plot.update,plot.plot);
     const select=get('.caseSelect'), actions=get('.caseActions');
     const cards=get('.methodChoices');
@@ -177,6 +183,7 @@
     root.closest('.chapter').addEventListener('click',event=>{
       const link=event.target.closest('.caseLink,.casePermalink');
       if(!link||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey||event.button!==0)return;
+      if(!arms.some(name=>link.hash==='#compare-'+name||link.hash.startsWith('#compare-'+name+'-')))return;
       event.preventDefault();
       if(location.hash!==link.hash) history.pushState(null,'',link.hash);
       route();
