@@ -62,6 +62,16 @@ function player(clip, target, controls, onFrame) {
     '<a href="'+stem+'.mp4" title="Open MP4" aria-label="Open MP4" target="_blank" rel="noopener">MP4 ↗</a>';
   const button = controls.querySelector('button'), slider = controls.querySelector('input');
   const rate = controls.querySelector('select'), clock = controls.querySelector('output');
+  // Keep an unmarked frame so changing a layer while paused never advances
+  // the recording, or draws an arrow over an earlier copy of itself.
+  const still = document.createElement('canvas');
+  const backing = still.getContext('2d',{alpha:false});
+  let rendered = clip.peak;
+  const layer = clip.arm ? sensorLayer.bind(clip, target, repaint, f => {
+    $('signal').value = '3';
+    refreshPlot();
+    seek(f);
+  }) : null;
   function display(frame) {
     current = frame;
     slider.value = frame;
@@ -69,23 +79,40 @@ function player(clip, target, controls, onFrame) {
     slider.setAttribute('aria-valuetext','Frame '+frame+', '+fmt(frame/fps,2)+' seconds');
     if (onFrame) onFrame(frame);
   }
-  function draw(source) {
+  function repaint() {
+    if (!hasImage || closed) return;
+    if (layer) {
+      contexts.forEach((ctx,i)=>layer.draw(ctx,still,i,rendered));
+      target.dataset.frame=rendered;
+    } else contexts[0].drawImage(still,0,0);
+  }
+  function draw(source, index) {
     const w = (source.videoWidth || source.naturalWidth)/contexts.length;
     const h = source.videoHeight || source.naturalHeight;
     if (!w || !h || closed) return;
-    contexts.forEach((ctx,i) => ctx.drawImage(source,i*w,0,w,h,0,0,ctx.canvas.width,ctx.canvas.height));
+    if(still.width!==w*contexts.length || still.height!==h) {
+      still.width=w*contexts.length;
+      still.height=h;
+    }
+    backing.drawImage(source,0,0);
     hasImage = true;
+    rendered=index;
+    repaint();
   }
-  function frame(time) {
+  function frame(time, decoded = false) {
     if (!started || video.readyState < 2 || closed || video.seeking) return;
-    draw(video);
-    display(Math.min(end, Math.max(0,Math.floor(time*fps + .0001))));
+    // WebM timestamps are in milliseconds. Round frame timestamps to the
+    // nearest 30 Hz sample, but floor the playhead between samples.
+    const f = decoded ? Math.round(time*fps) : Math.floor(time*fps+.0001);
+    const index = Math.min(end,Math.max(0,f));
+    draw(video,index);
+    display(index);
   }
   function tick() {
     if (closed || video.paused) return;
     if (video.requestVideoFrameCallback) {
       token = video.requestVideoFrameCallback((t,info) => {
-        frame(info.mediaTime);
+        frame(info.mediaTime,true);
         tick();
       });
     } else {
@@ -103,11 +130,11 @@ function player(clip, target, controls, onFrame) {
     display(Math.min(end,Math.max(0,Math.round(f))));
     if (video.readyState > 0) video.currentTime = (current+.05)/fps;
   }
-  poster.onload = () => {if (!hasImage) draw(poster);};
+  poster.onload = () => {if (!hasImage) draw(poster,clip.peak);};
   poster.src = stem+'.jpg';
   display(current);
   video.onloadedmetadata = () => {
-    if (video.paused && started) video.currentTime = (current+.05)/fps;
+    if (started) video.currentTime = (current+.05)/fps;
   };
   video.onseeked = video.onloadeddata = () => frame(video.currentTime);
   video.onplay = () => {button.textContent = 'Ⅱ Pause'; stop(); tick();};
@@ -121,13 +148,44 @@ function player(clip, target, controls, onFrame) {
   };
   slider.oninput = () => seek(+slider.value);
   rate.onchange = () => {video.playbackRate=+rate.value;};
-  video.onerror = () => {
-    if (!closed && video.src.endsWith('.webm')) video.src = stem+'.mp4';
-    else failed();
-  };
-  video.src = stem+(video.canPlayType('video/webm; codecs="vp9"')?'.webm':'.mp4');
+  // These short films are under 2 MB each. Load the active film as a blob
+  // for precise seeks even when a static host ignores byte-range requests.
+  const request = new AbortController();
+  let objectUrl;
+  async function loadFilm(ext) {
+    const path=stem+ext;
+    button.disabled=true;
+    button.textContent='Loading…';
+    let src=path;
+    if (location.protocol!=='file:') {
+      try {
+        const response=await fetch(path,{signal:request.signal});
+        if (response.ok) {
+          const blob=await response.blob();
+          if (closed) return;
+          src=objectUrl=URL.createObjectURL(blob);
+        }
+      } catch {
+        if (closed) return;
+      }
+    }
+    if (closed) return;
+    video.onerror=()=>{
+      if (closed) return;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+      if (ext==='.webm') loadFilm('.mp4');
+      else failed();
+    };
+    video.src=src;
+    button.textContent='▶ Play';
+    button.disabled=false;
+  }
+  loadFilm(video.canPlayType('video/webm; codecs="vp9"')?'.webm':'.mp4');
   return {seek, current:()=>current, close:()=>{
     closed=true;
+    request.abort();
+    if (objectUrl) URL.revokeObjectURL(objectUrl);
+    if(layer) layer.close();
     video.pause(); stop();
     video.onerror=video.onloadeddata=video.onseeked=video.onloadedmetadata=null;
     video.removeAttribute('src');
@@ -220,7 +278,7 @@ function describe(c) {
   return '<p><b>Seed '+a.seed+' · '+(a.path?'Full path':'Endpoint only')+'</b> '+ok+'</p><p><b>Seed '+b.seed+' · '+reasons[b.reason]+'</b> '+fail+'</p>';
 }
 function pane(label,side,cls,hint) {
-  return '<div class="pane '+cls+'"><div class="paneHead"><b>'+label+'</b><span>'+side+'</span></div><canvas width="512" height="384" role="img" aria-label="'+label+' · '+side+'"></canvas><div class="paneData">'+hint+'</div></div>';
+  return '<div class="pane '+cls+'"><div class="paneHead"><b>'+label+'</b><span>'+side+'</span></div><canvas width="1024" height="768" role="img" aria-label="'+label+' · '+side+'"></canvas><div class="paneData">'+hint+'</div></div>';
 }
 function showReplay(c) {
   if(testPlayer) testPlayer.close();

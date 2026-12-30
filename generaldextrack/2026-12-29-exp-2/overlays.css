@@ -1,0 +1,71 @@
+.sensorBar {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:4px 22px;
+  padding:6px 18px;
+  background:#eef5f2;
+  border-top:1px solid var(--line);
+  font-size:14px;
+}
+.sensorBar label{display:inline-flex;align-items:center;gap:6px;min-height:32px;cursor:pointer;font-weight:600}
+.sensorBar input{margin:0;width:16px;height:16px;accent-color:var(--teal)}
+.sensorBar [name=scan]{accent-color:#00789a}
+.sensorBar [name=force]{accent-color:#ba205c}
+.sensorBar details{margin:0 0 0 auto;border:0;font-size:14px}
+.sensorBar details[open]{width:100%;padding-bottom:12px}
+.sensorBar summary{padding:6px 0}
+#sensorStatus{color:var(--mute);font-size:13px}
+#sensorStatus:empty{display:none}
+.triptych canvas{background:#253a48}
+.forcePanel{display:none}
+.showForce .forcePanel{
+  display:flex;
+  flex-direction:column;
+  gap:5px;
+  padding:10px 16px 12px;
+  color:#d8e4ea;
+  background:#1a2f3c;
+  border-top:1px solid #475965;
+  font-size:13px;
+  font-variant-numeric:tabular-nums;
+}
+.forceLine{display:flex;gap:5px;align-items:center;justify-content:space-between;flex-wrap:wrap;line-height:1.35}
+.forcePanel b{color:white}
+.forcePanel .netForce{color:#ffa4c4}
+.contactCount{font-weight:600;color:#fff}
+.forcePanel .goPeak{
+  color:#ffbed4;
+  border:1px solid #99617b;
+  border-radius:6px;
+  padding:3px 8px;
+  min-height:26px;
+  background:#342c40;
+  font-size:12px;
+  font-weight:600;
+}
+.forcePanel .goPeak:hover{background:#572a43}
+.forcePanel .noPeak{font-size:12px;line-height:26px;color:#cedee4}
+.forcePanel .goPeak:focus-visible{outline-color:#9addff}
+.tipReadings{display:flex;justify-content:space-between;gap:3px;border-top:1px solid #425566;padding-top:6px;margin-top:1px;font-size:11px;line-height:1.4}
+.tipReadings span{display:flex;flex-direction:column;align-items:center}
+.tipReadings b{font-size:12px}
+.showForce .forceGuide{min-height:120px;justify-content:center;gap:3px;padding-left:19px}
+.forceGuide b{font-size:15px;margin-bottom:3px}
+@media(max-width:940px){
+  .showForce .forcePanel{padding:10px 8px;font-size:12px}
+  .showForce .forceGuide{padding-left:12px}
+  .sensorBar{gap:3px 15px;padding:5px 12px}
+  .forcePanel .goPeak{font-size:11px;padding:4px}
+}
+@media(max-width:680px){
+  .sensorBar{font-size:13px;gap:1px 11px}
+  .sensorBar label{gap:5px}
+  .sensorBar details{font-size:12px}
+  .sensorBar [name=follow]{width:15px;height:15px}
+  .showForce .forceGuide{display:none}
+  .showForce .forcePanel{padding:9px 6px;gap:4px;text-align:center}
+  .forceLine{flex-direction:column;gap:2px}
+  .forcePanel .goPeak{font-size:12px;min-height:32px;margin:4px 0;padding:5px 8px}
+  .tipReadings{display:none}
+}

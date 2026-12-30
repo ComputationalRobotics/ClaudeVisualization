@@ -23,7 +23,7 @@
           "id": "2026-12-29-exp-2",
           "label": "Exp-2 · Tracking human motion",
           "date": "2026-12-29",
-          "summary": "Explore 14 training motions, 32 synchronized MuJoCo comparisons and the failure modes of two policies on 3,104 human test clips from six datasets.",
+          "summary": "Inspect policy scans and contact forces in 32 synchronized MuJoCo comparisons. Explore 14 training motions and failures across 3,104 human test clips from six datasets.",
           "path": "generaldextrack/2026-12-29-exp-2/"
         },
         {
