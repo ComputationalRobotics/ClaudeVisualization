@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GeneralDexTrack · Exp-2 | Tracking human motion</title>
+<meta name="description" content="How do 17,985 human-derived training references change dexterous manipulation? Compare matched MuJoCo replays and inspect tracking failures across six datasets.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23132e35'/%3E%3Cpath fill='none' stroke='%239defbc' stroke-width='2' d='M5 24Q14 -9 27 24M9 24Q16 4 23 24M13 24Q16 14 19 24'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<script defer src="data/study.js"></script>
+<script defer src="data/clips.js"></script>
+<script defer src="main.js"></script>
+</head>
+<body id="top">
+<header><nav class="page">
+<a class="brand" href="../../"><svg width="31" height="31" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="6" fill="#132e35"/><path fill="none" stroke="#9defbc" stroke-width="2" stroke-linecap="round" d="M5 24Q14 -9 27 24M9 24Q16 4 23 24M13 24Q16 14 19 24"/></svg>Computational Robotics</a>
+<div class="links"><a href="../2026-12-27-exp-1/">← Exp-1</a><a href="#replays">Replays</a><a href="#failures">Failures</a><a href="#training">Training data</a><a href="#tests">Test data</a><a href="#results">Results</a><a href="#data">Data ↓</a></div>
+</nav></header>
+<main class="page">
+<noscript>This report needs JavaScript to load its local measurements and synchronized replays. The data files are also available in the downloads section.</noscript>
+<section class="hero">
+<div><div class="kicker">GeneralDexTrack &nbsp; / &nbsp; Exp-2 &nbsp; / &nbsp; 29 Dec 2026</div>
+<h1>Tracking human motion</h1>
+<p class="lead">We added 17,985 human-derived motions to training. On unfamiliar objects, the 8-step policy followed the full path almost four times as often as before.</p></div>
+<div class="headline">
+<div class="kicker">Unseen objects &nbsp; / &nbsp; 8-step TRPO</div>
+<div class="fromto">Original training <span>→</span> Mixed training</div>
+<div class="big"><span>Endpoint</span><b>35.0% <i>→</i> <em>52.3%</em></b></div>
+<div class="big"><span>Full path</span><b>7.3% <i>→</i> <em>28.3%</em></b></div>
+<small>29 identities weighted equally · 3 training seeds</small>
+</div>
+</section>
+<section id="replays" class="lab">
+<div class="row heading"><div><div class="kicker live">MuJoCo &nbsp; / &nbsp; Final Soup3 checkpoints</div>
+<h2>One reference, two outcomes</h2></div>
+<div id="testSwitch" class="seg" role="group" aria-label="Choose replay test"></div></div>
+<p class="intro">Two training seeds attempt the same motion with the same hand, object and recipe. One passes the endpoint test and one fails. Watch for passes that miss the path.</p>
+<div class="bar"><div class="choices" id="testSources" role="group" aria-label="Test source"></div>
+<label class="field">Mixed policy<select id="replayArm"><option value="mix8">8-step TRPO</option><option value="mix32">32-step imagination</option></select></label></div>
+<div class="testCase" id="testCase">
+<div class="caseTop"><div><h3 id="caseTitle"></h3><div class="muted" id="caseMeta"></div></div>
+<div class="actions"><div id="exampleSwitch" class="seg" role="group" aria-label="Example"></div><a id="caseLink">Case link ↗</a></div></div>
+<div class="triptych" id="triptych"></div>
+<div class="mediaCtrl" id="replayControls"></div>
+<p class="pathLegend"><span><i class="swatch goal"></i>Reference path</span> <span><i class="swatch actual"></i>Simulated motion</span> <span>○ &nbsp;Final target center</span><span id="jumpTimes"></span></p>
+<div class="callout" id="caseNote" aria-live="polite"></div>
+<div class="chartArea">
+<div class="row"><div><h3>Where the motions diverge</h3><small>Choose a signal. Select any point on the chart to seek.</small></div>
+<label class="field">Measurement<select id="signal"><option value="0">Position error · cm</option><option value="1">Orientation error · °</option><option value="2">Object rise · cm</option><option value="3">Net hand force · N</option></select></label></div>
+<div class="plotLegend" id="chartKey"></div>
+<div id="timeline"><svg id="chart" role="img" aria-label="Time series of measured simulation values"></svg></div>
+<small id="chartTip"></small>
+</div></div>
+<details><summary>How the examples were selected and rendered</summary>
+<p>We replayed every final mixed policy on both human tests in the original evaluation batches. All 18,624 trial verdicts matched the archive. The gallery covers 32 comparisons, two for each available source, test and policy combination. We picked contrasting seeds on the same reference, favoring a full-path pass and a visible failure for the first case. The second shows another reference, often a different object or failure. These are illustrative cases. The <a href="#failures">failure counts</a> cover every test trial.</p>
+<p>Each synchronized movie shows the retargeted reference and two MuJoCo executions. The reference appears first. All views use the same fixed camera, a Sharpa Wave hand and the simulator’s object collision geometry. The scenes are rendered from saved poses at 30 Hz. The reference is a requested motion. It can contain contact or movement that the policy cannot reproduce. Seeds 17, 39 and 83 refer to independently trained networks. No success from a different test clip is substituted.</p>
+<p>A full-path pass requires an endpoint pass plus position error below 5 cm and orientation error at most 30° at every evaluated frame. An endpoint pass requires final 3D center-of-mass error below 5 cm, maximum penetration of at most 10 mm over the rollout and no detected pass-through. See <a href="#tests">the scoring details</a>.</p></details>
+</section>
+<section class="chapter" id="failures">
+<div class="kicker">01 &nbsp; / &nbsp; Error analysis</div>
+<h2>What goes wrong?</h2>
+<p class="lead">The hand often moves up while the object stays near the table. A return motion makes this easy to miss. If the target comes back to its starting position, leaving the object in place can pass an endpoint test.</p>
+<div class="duo insights">
+<article><h3>Unseen objects · 8 steps</h3><strong>2,489 of 3,909</strong><p>In 64% of endpoint failures, the target rose at least 5 cm and the simulated object rose less than 5 cm. On DexYCB this happened in <b>426 of 461</b> failures.</p><a href="#object-dexycb-mix8-1">Watch the missed bottle lift ↗</a></article>
+<article><h3>New motions · 32 steps</h3><strong>613 of 1,406</strong><p>In 44% of endpoint passes, the object rose less than 5 cm despite a reference lift of at least 5 cm. Only 300 of the 1,406 endpoint passes also tracked the full path.</p><a href="#motion-dexcanvas-mix32-2">Watch an endpoint pass miss the lift ↗</a></article>
+</div>
+<h3>When does contact break down?</h3>
+<p>In <b>2,159 of 2,489</b> low-rise failures on unseen objects with 8 steps, the hand exerted force before the target rose 5 cm. The sensor then registered no net force while the target was elevated. On new motions with 32 steps, this happened in <b>808 of 1,032</b> low-rise failures. This pattern points to difficulty maintaining contact through the lift. The sensor samples at 30 Hz and opposing forces can cancel, so a zero reading alone cannot establish contact loss.</p>
+<p><b>Why the source matters.</b> In the new-motion test, 127 of 128 DexYCB targets ended at least 5 cm above their starting height. None of the 1,064 DexCanvas targets did. The 32-step policy’s 613 low-rise endpoint passes all came from DexCanvas. On DexYCB, low rise accounted for 312 of 336 endpoint failures.</p>
+<div class="row sectionTop"><h3>Break down all trials</h3><div class="filters"><label class="field">Test<select id="whyTest"><option value="object_test">Unseen objects</option><option value="motion_test">New motions</option></select></label>
+<label class="field">Mixed policy<select id="whyArm"><option value="mix8">8-step TRPO</option><option value="mix32">32-step imagination</option></select></label>
+<label class="field">Source<select id="whySource"></select></label></div></div>
+<div class="diagnostics" id="whyStats"></div>
+<details><summary>What the failure categories measure</summary>
+<p>Each trial goes into one category. Each percentage in the bars uses the total at the top of that column. We check the final position first. If it misses, we distinguish low rise, an elevated target that ends too low after a rise, and other position misses. A trial that reaches the target but violates a contact rule goes into the contact category. Some position misses also violate contact rules. Those overlaps are reported separately.</p>
+<p>For trials that pass the endpoint test, we separate full-path passes from translation, rotation and combined errors. Height is the vertical change of the simulated object center relative to its initial height. A 5 cm rise is a descriptive cutoff for this analysis. A rise can result from tipping or tumbling. These measurements alone cannot establish why the controller chose an action or whether the grasp was stable.</p>
+</details>
+<div class="row sectionTop"><h3>Success by dataset</h3><small>Uses the test and policy selected above · click a source to inspect it</small></div>
+<div id="whySources" class="scroll" tabindex="0" role="region" aria-label="Per-source tracking results"></div>
+<p class="note">Source rates average over identities within that source and then over seeds. The failure counts above give every trial one vote. DexCanvas contributes 1,680 of the 1,912 unseen-object clips on just three identities, so the two averages can differ substantially. Cross-source aliases count once in the overall identity average.</p>
+<div class="callout rust"><b>Rotation remains difficult.</b> In 182 test references, the object turns at least 90° and finishes within 5 cm of its start. Across three seeds, the 8-step policy passed the full path in <b>0 of 546</b> trials. The 32-step policy passed <b>2 of 546</b>. Both passed 35.5% by endpoint alone. This separate slice includes external probes.</div>
+</section>
+<section class="chapter" id="training">
+<div class="kicker">02 &nbsp; / &nbsp; Training data</div>
+<h2>From planned grasps to human motion</h2>
+<p class="lead">G5 started with 11,245 planned references on 564 assets. We kept those plans and added 17,985 human-derived references on 206 assets. The combined bank spans 29,230 single-hand motions and 43.22 hours at 30 Hz.</p>
+<div class="row trainingTitle"><h3>Explore the training references</h3><small>Two examples per source · reference motion only</small></div>
+<div class="choices" id="trainSources" role="group" aria-label="Training source"></div>
+<div class="trainGrid">
+<div class="trainingPlayer"><div class="frame" id="trainFrame"></div><div class="mediaCtrl" id="trainControls"></div></div>
+<div class="trainCopy"><div id="trainSwitch" class="seg" role="group" aria-label="Training example"></div><div id="trainInfo" aria-live="polite"></div><a id="trainLink">Link to this example ↗</a></div></div>
+<p class="note">The mint curve traces the requested center-of-mass path. The clips show the training targets after conversion to the robot, without a learned controller. The two planned examples use the original G5 library.</p>
+<h3 class="sectionTop">How the mixture was built</h3>
+<div class="duo">
+<div><h4>One hand and one rigid target</h4><p>We selected single-hand sources, fit the wrist and 22 finger joints of a left or right Sharpa Wave, and aligned the target with its collision geometry. The conversion filters removed duplicate captures, poor finger fits, pose jumps, negligible motion and unsuitable starting contact. The final bank keeps recording groups together across splits.</p>
+<p>DexCanvas supplies 94.6% of the human-derived training clips. It combines human capture with physics reconstruction. DexYCB contributes all 235 left-hand training clips. Handedness and source are therefore linked. No hand was mirrored.</p></div>
+<div><h4>Sampling balances sources and objects</h4><p>We sampled 60% of episode starts from plans and 40% from human-derived motion. Source weights scale with the square root of the source’s asset count. Within a source, target weights scale with the square root of the clip count. Training then favors difficult clips within each target.</p>
+<p>DexCanvas received 5.36% of all starts despite its large catalog. Over six runs, human-derived clips accounted for <b>39.99% of episode starts</b> and <b>31.79% of training steps</b>. Their shorter duration and early termination affect how many steps the policy sees.</p></div></div>
+<div class="scroll" id="trainTable" tabindex="0" role="region" aria-label="Training samples by source"></div>
+<details><summary>Training stages, optimizer and controls</summary>
+<p>The original and mixed recipes share 128 object points, a PointNet actor, a one-step dynamics loss and equal weights on the normalized model and generalized advantage gradients. We compared 8 and 32 steps of imagination. Each recipe uses fresh policy and critic weights for seeds 17, 39 and 83, with warmed input statistics and action noise. Original training retained one OakInk2 reference with negligible weight (10⁻⁶).</p>
+<p>G5 and frontier each run for 325 updates on the same bank. Stochastic weight averaging (SWA) combines four frontier checkpoints. The T2 and F branches each run for 649 updates from SWA. They use 13,709 thin-object or 13,403 large-object plans respectively, each with the same 17,985 human-derived clips. Soup3 averages SWA, T2 and F weights equally. The budget is 510,656,512 policy transitions per seed, or 3,063,939,072 across the six mixed runs.</p>
+<p>The mixed trainer also corrected the touch readings at reset. All direct human tests use the corrected reset, including the original checkpoints. Comparisons between training recipes therefore include the reset change. The original 252-object evaluation keeps the previous protocol. <a href="../2026-12-27-exp-1/#architecture">See the policy and world model in Exp-1.</a></p>
+</details>
+</section>
+<section class="chapter" id="tests">
+<div class="kicker">03 &nbsp; / &nbsp; Test data</div>
+<h2>Two ways to test generalization</h2>
+<div class="duo insights"><article><h3>Unseen human objects</h3><strong>1,912 clips · 29 identities</strong><p>The target identity is absent from the human training bank. We grouped plausible aliases and scale variants across sources. Six datasets contribute 30 source assets. A familiar category can contain a new model. For example, DexCanvas cylinder 1 was held out while cylinders 3 and 5 were in training.</p><a href="#object-dexcanvas-mix8-1">Explore unseen objects ↗</a></article>
+<article><h3>New motions on familiar objects</h3><strong>1,192 clips · 27 identities</strong><p>We kept the target familiar and held out the recording. These 32 assets come from 1,064 DexCanvas captures and 128 DexYCB trials from subjects 9 and 10. Both subjects were excluded from human training.</p><a href="#motion-dexcanvas-mix32-1">Explore new motions ↗</a></article></div>
+<div id="splitTable" class="scroll" tabindex="0" role="region" aria-label="Training validation and test split sizes"></div>
+<p class="note">The 21,843 human-derived references comprise 17,985 training, 751 validation, 3,104 primary test and three external Origami clips. No retained recording group or trajectory digest crosses splits. The 17,985 training clips represent 17,900 recording groups and 199 grouped identities. The training monitor uses 48 planned and 56 human validation clips. Its scores are separate from all reported test results.</p>
+<div class="duo sectionTop">
+<div><h3>What passes?</h3><p>Each human trial follows one prescribed motion with clean input geometry and pose. Simulation runs to the final frame. The evaluator rounds final error in centimeters to two decimal places. The endpoint passes if the final 3D position error is <b>below 5 cm</b>, maximum penetration is <b>at most 10 mm</b> and no pass-through is detected. Contacts are checked between the hand, object and surroundings.</p><p>The full path additionally requires <b>less than 5 cm</b> position error and <b>at most 30°</b> orientation error throughout. Neither score checks semantic task completion.</p></div>
+<div><h3>What counts as unseen?</h3><p>We compare test identities with the human training bank. A synthetic plan can still contain a similar shape. Earlier evaluations included 64 of the 1,912 object-test clips. A stricter slice keeps 1,340 fresh recordings on identities absent from prior human training. Removing YCB aliases leaves 1,209 right-hand clips on 12 identities.</p>
+<p>The separate 252-object benchmark tests retention of planned pick-and-place. Each object has six candidate plans. A policy selects one on its scan, then runs it under three pose conditions on the true object. Of the human additions, 6,234 clips belong to potentially overlapping benchmark families.</p></div>
+</div>
+<details><summary>How much did geometric coverage improve?</summary>
+<p>The project’s theory motivates measuring how close each held-out shape is to its nearest training neighbor. The D2 descriptor compares object dimensions and the distribution of distances between pairs of surface points. After mixing in the human references, 12 of the 30 held-out assets gained a closer training neighbor. The mean nearest distance fell from 1.540 to 1.278. This comparison uses nominal geometry and omits scale augmentation, hand contacts and timing.</p>
+<p>Historical exposure matters too. On the stricter set of 1,340 fresh recordings, the 8-step mixed policy scored 43.3% at the endpoint and 12.1% on the full path. That subset also has a different mix of identities. Compare both recipes on the same subset in the results below.</p></details>
+</section>
+<section class="chapter" id="results">
+<div class="kicker">04 &nbsp; / &nbsp; Results</div>
+<h2>Which policy transfers best?</h2>
+<p class="lead">Among final Soup3 policies, the 8-step mixed policy had the highest unseen-object scores. The 32-step mixed policy led on new motions by 0.7 percentage points at the endpoint and 0.2 on the full path. With three seeds, the small differences warrant caution.</p>
+<p class="note">Final Soup3 scores weight each identity equally. “End” is endpoint success. “Path” requires tracking throughout. The last column measures retention on planned pick-and-place.</p>
+<div id="leaderboard" class="scroll" tabindex="0" role="region" aria-label="Final Soup3 results"></div>
+<p>The 8-step recipe gained 17.3 points at the endpoint and 21.0 on the full path for unseen objects, improving both measures in all three seeds. It lost 4.5 points on the original benchmark. The 32-step recipe gained 16.9 and 18.3 points respectively and lost 2.1 points on that benchmark.</p>
+<h3 class="sectionTop">Compare all six checkpoints</h3>
+<div class="filters resultFilters">
+<label class="field">Evaluation set<select id="scoreSplit"></select></label>
+<label class="field">Measure<select id="scoreMeasure"><option value="0">Endpoint</option><option value="1">Full path</option></select></label>
+<label class="field">Averaging<select id="scoreWeight"><option value="0">Equal per identity</option><option value="2">Equal per clip</option></select></label>
+</div>
+<div id="scoreTable" class="scroll" tabindex="0" role="region" aria-label="All stage results"></div>
+<p class="note" id="scoreText"></p>
+<details><summary>How to interpret the other evaluation sets</summary>
+<p>All six stages were fixed in advance. For the human headline rates, we averaged trials per object identity within each seed, then identities, then three seeds. Each original and mixed recipe contributes 18 checkpoints. Across all four recipes, we evaluated 72 checkpoints. The original planned policies reuse their earlier 252-object scores.</p>
+<p>The recorded-source subset omits DexCanvas and Origami. Elevated endpoints finish at least 5 cm above the initial center. Turn-and-return references rotate at least 90° and end within 5 cm of the start. These slices can overlap the main tests. Three external Origami examples cover two markers and a remote with approximate geometry. They are separate exploratory probes. The 8-step mixed policy passed one of nine endpoint trials and the 32-step policy passed none. Neither passed any full paths there.</p>
+</details>
+</section>
+<section class="chapter" id="data">
+<div class="kicker">05 &nbsp; / &nbsp; Evidence</div>
+<h2>Data and credits</h2>
+<div class="downloads"><a href="data/scores.csv" download>Seed scores ↓</a><a href="data/paired-differences.csv" download>Paired changes ↓</a><a href="data/outcomes.csv" download>Failure counts ↓</a><a href="data/examples.csv" download>Replay measurements ↓</a><a href="data/source-counts.csv" download>Split counts ↓</a><a href="data/motion-statistics.csv" download>Motion statistics ↓</a><a href="data/sampling.csv" download>Training exposure ↓</a></div>
+<p class="note">Seed scores and sampling fractions use a 0–1 scale. The failure table reports counts and percentages. Paired changes are in percentage points. <a href="data/guide.txt">Download field guide</a>. This report contains rendered simulations and aggregate measurements. It does not distribute the original recordings, meshes, model weights or hand annotations.</p>
+<h3>Data and rendering sources</h3>
+<p>Human references were retargeted to Sharpa Wave and rendered here for research. We used the <a href="https://huggingface.co/datasets/Dex-GEM/DexCanvas">DexCanvas release</a> under <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a> and <a href="https://dex-ycb.github.io/">DexYCB</a> under <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a>. DexCanvas includes a small number of fallback references from Dexify. DexYCB uses one target and one hand per trial, without the other scene objects.</p>
+<p>We used <a href="https://arxiv.org/abs/2611.41056">Wang et al., Dexify</a> and its <a href="https://huggingface.co/datasets/sanbens/Dexify">human reference release</a> for the following subsets. <a href="https://ieeexplore.ieee.org/document/9878670/">HOI4D</a> and <a href="https://huggingface.co/datasets/HRDexDB/HRDexDB">HRDexDB</a> use CC BY-NC 4.0. <a href="https://oakink.net/v2/">OakInk2</a> uses <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. <a href="https://huggingface.co/datasets/projectaria/hot3d">HOT3D</a> trajectories use <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a> and object models use CC BY-SA 4.0 with additional no-sale terms. Adapted examples retain the corresponding source terms. Dexify selects for conversion success, which can bias the sample. <a href="https://www.origami-robotics.com/dexterity-library">Origami Robotics</a> appears only in the external evaluation summaries.</p>
+<p>Planned references use DexGraspNet 2.0 (CC BY-NC 4.0) and GeneralDexTrack. The robot uses <a href="https://github.com/google-deepmind/mujoco_menagerie/tree/main/sharpa_wave">Sharpa Wave from MuJoCo Menagerie</a> under <a href="sharpa-license.txt">Apache 2.0</a>. We used MuJoCo to simulate the policies and reconstruct the articulated poses. All videos are silent.</p>
+</section>
+<footer><a href="../../">← All websites</a><a href="../2026-12-27-exp-1/">Exp-1 report</a><a href="#top">Back to top ↑</a></footer>
+</main></body>
+</html>

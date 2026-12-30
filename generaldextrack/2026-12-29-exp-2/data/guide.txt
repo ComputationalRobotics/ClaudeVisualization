@@ -1,0 +1,99 @@
+GeneralDexTrack · Exp-2
+29 December 2026
+All CSVs are UTF-8. Missing values indicate an unavailable measure.
+Use the report for sampling, split definitions and attribution.
+
+Runs and scores
+---------------
+control and h32 are the original 8-step and 32-step recipes.
+mix8 and mix32 use the expanded training distribution.
+The run suffix gives the training seed (17, 39 or 83).
+Stages are g5, frontier, swa, t2, f and soup3.
+The human test sets use the same prescribed reference for every policy.
+
+scores.csv
+One row per run, stage, split and grouping. For a split total use field=all.
+Rows with field=dataset report results within one source. n counts references,
+objects counts grouped identities. The exam uses 252 targets with three pose
+conditions per target. Rates in this file are fractions between zero and one.
+success and path give each reference equal weight. macro_success and macro_path
+average within each identity before averaging over identities. The site then
+averages over the three seeds. end_cm, end_deg and max_cm average the final
+position error, final orientation error and largest position error respectively.
+
+paired-differences.csv
+Delta is method minus baseline at the same stage and for the same seed.
+All differences are in percentage points. delta_pp averages over three seeds.
+
+source-counts.csv
+Train, validation, object_test, motion_test and external count human-derived
+references. assets and training_groups are source-specific asset and identity
+counts in training. Summing groups across sources can double count an identity.
+starts is the target percentage of all episode starts for that source.
+
+motion-statistics.csv
+Each row describes one split and source. records counts recording groups.
+Hours count frames divided by 30 and 3600. right and left count clips per hand.
+Medians cover duration in seconds, peak rotation in degrees from the initial
+orientation and peak rise in cm. turn_return counts rotations of at least
+90 degrees ending within 5 cm of the initial position. rotation_ge90,
+lift_ge5 and end_above5 count clips with turns of at least 90 degrees,
+peak rise of at least 5 cm and final rise of at least 5 cm respectively.
+
+sampling.csv
+target and starts are the requested and actual fractions of episode starts.
+steps is the fraction of training transitions. All values are between zero
+and one. Actual counts pool the six mixed runs and all training stages.
+
+Outcome categories
+------------------
+outcomes.csv
+Results for final mixed Soup3 checkpoints. Use source=All for totals.
+n counts individual trials (clips times three seeds). success and path are
+the identity-weighted endpoint and full-path rates in PERCENT in this file.
+The remaining outcomes are trial counts unless specified otherwise.
+
+endpoint = full + translation + rotation + both
+Endpoint pass requires final 3D center error below 5 cm, maximum penetration
+at most 10 mm, and zero detected pass-throughs. The evaluator rounds the
+final error in cm to two decimal places before the endpoint comparison.
+full requires an endpoint pass and position error below 5 cm and orientation
+error at most 30 degrees throughout the trajectory. For the remaining passes,
+translation, rotation and both identify which path bounds were violated.
+
+n - endpoint = low + fell + far + contact
+miss = low + fell + far
+low means final position missed and actual peak rise was below 5 cm while
+reference peak rise reached 5 cm. fell means final position missed, actual
+peak rise reached 5 cm, actual final rise was below 5 cm and reference
+final rise reached 5 cm. far includes all remaining position misses.
+contact counts endpoint failures within the final position tolerance.
+
+physics counts all trials with excess penetration (deep), a pass-through
+(flips), or both. It includes position misses. shortpass counts endpoint
+passes with a peak rise below 5 cm when the requested peak reached 5 cm.
+cross counts endpoint failures with a position or angle path violation.
+early counts the subset first leaving a path bound by half the duration.
+median is the median first crossing time for cross, as a percent of duration.
+
+For the low group, lowAny counts trials with any sampled nonzero net hand
+force on the object. lowDuring counts those with such a sample while the
+reference was at least 5 cm above its initial height. lowBeforeNoDuring
+counts trials with a nonzero sample before the first requested 5 cm rise and
+none during any elevated frame. fullLift counts full-path passes on references
+with a rise of at least 5 cm. fullDuring and shortDuring count trials with
+nonzero sampled force during elevation among fullLift and shortpass respectively.
+A force sample is a 30 Hz snapshot. Opposing forces can cancel.
+
+examples.csv
+Two rows per test replay, one per displayed seed. Append # and the example ID
+to the report URL to open it. endpoint_pass and path are binary. reason uses
+the eight disjoint categories above. end and maxCm are final and peak position
+errors in cm. rotation and maxDeg are final and peak angle errors in degrees.
+pen is maximum penetration in mm. flips is the pass-through count recorded
+by the evaluator. actual and endHeight are peak and final height changes from
+the initial center in cm. first and peak are frame indices for the first path
+violation and the largest position error. Frame 0 is the reset pose. Divide by
+30 for seconds. peakNet is the peak sampled net hand–object force in newtons.
+The gallery deliberately selects contrasting outcomes. Use outcomes.csv for
+failure prevalence and scores.csv for comparisons between recipes.

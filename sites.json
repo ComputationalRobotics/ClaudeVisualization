@@ -17,8 +17,15 @@
     {
       "id": "generaldextrack",
       "title": "GeneralDexTrack",
-      "description": "A simulated hand learns to pick up and place unfamiliar objects. Replay paired successes and failures, then explore how training and scan density change the results.",
+      "description": "A simulated hand learns to manipulate unfamiliar objects. Compare successes and failures on planned grasps and human motions, then explore how the training recipe and data affect tracking.",
       "data": [
+        {
+          "id": "2026-12-29-exp-2",
+          "label": "Exp-2 · Tracking human motion",
+          "date": "2026-12-29",
+          "summary": "Explore 14 training motions, 32 synchronized MuJoCo comparisons and the failure modes of two policies on 3,104 human test clips from six datasets.",
+          "path": "generaldextrack/2026-12-29-exp-2/"
+        },
         {
           "id": "2026-12-27-exp-1",
           "label": "Exp-1, Exp-1+ and Exp-1.1 · Training and scan density",
