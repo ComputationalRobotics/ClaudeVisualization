@@ -1,0 +1,72 @@
+GeneralDexTrack  |  Exp-1.2 and Exp-1.3
+=======================================
+
+seed-results.csv
+
+Each row represents one measured success rate from one trained seed and
+checkpoint on one test. Rates are fractions in [0, 1]. Multiply by 100
+for percent. The website averages the three seeds (17, 39 and 83) only
+when they are all present. A missing row means a score is unavailable.
+
+The study "direct" covers Exp-1.2. The study "encoders" covers Exp-1.3.
+Both include the same control runs. Count these only once when pooling.
+The released Soup3 weights are excluded. All controls are retrained.
+
+Arm          Architecture
+control      TRPO, learned PointNet, one-step model, 8 imagined steps
+ar8          Exp-1 control with autoregressive world-model training
+h16, h32     Exp-1 controls with a one-step model and 16 or 32 imagined steps
+dmlp8        Direct prefix MLP with horizon 8
+dt8          Direct causal Transformer with horizon 8
+dt16         Direct causal Transformer with horizon 16
+dt16j        As dt16 with directional Jacobian supervision
+dt32         Direct causal Transformer with horizon 32
+frozen       A. Frozen random PointNet
+wide         B. Wide PointNet
+local        C. Local Point Transformer
+setattn      D. Set Transformer
+finger       E. PointNet with fingertip cross-attention
+patch        F. Patch Transformer
+masked       G. Patch Transformer with masked reconstruction in training
+
+Stage        Policy checkpoint
+g5           Initial training
+frontier     Continuation from G5
+swa          Average of four Frontier checkpoints
+t2, f        Separate thin-object and large-object branches from SWA
+soup3        Average of SWA, T2 and F weights, within one seed and arm
+
+Metric       Evaluation
+exam         252 objects, one selected plan per object, 3 conditions
+all_plans    252 objects, six plans per object, 3 conditions per plan
+planned      96 clean planned motions
+human        99 human motions from seven sources
+dexycb       17 motions from the separate DexYCB set
+
+A _path suffix indicates the stricter full-path test. The other motion
+rows measure endpoint success with the simulator's physical validity checks.
+DexCanvas, EgoHOR, HOI4D, HOT3D, HRDexDB, OakInk2 and TACO are subsets
+of "human". A single object can occur in more than one motion.
+The column n counts objects for exam and all_plans, and motions for the
+other metrics. The objects column counts distinct objects. See the report
+for the pose, error and penetration rules. Exp-2 uses different data splits.
+
+contrasts.csv
+
+Each row compares arm minus comparator for one stage and metric in
+percentage points (pp). The last three columns give the differences for
+individual seeds. delta_pp is their mean. low_pp and high_pp give the
+paired 95% bootstrap interval from 4,000 replicates, with matching retained
+across arms. The intervals are exploratory and unadjusted for multiplicity.
+
+diagnostics.csv
+
+One row per late Frontier diagnostic for the five direct predictors.
+The run field joins arm and seed with a hyphen. frontier_update runs
+from 250 through 325. probes counts 128 tested perturbation directions.
+open_mse8 measures eight-step mean squared error over 140 state features on
+recorded action sequences. wm_fd_cos is cosine similarity between model
+return derivatives and MuJoCo finite differences in closed loop.
+wm_fd_sign is the fraction with matching signs. The report averages the
+27 diagnostic rows for each architecture. The diagnostic perturbations
+are separate from the Jacobian supervision used to train dt16j.

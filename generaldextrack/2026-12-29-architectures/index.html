@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GeneralDexTrack · Exp-1.2 and Exp-1.3 | Computational Robotics</title>
+<meta name="description" content="Direct dynamics and 3D point encoders for dexterous manipulation. Explore trained fingertip attention and compare six policy checkpoints on 252 held-out objects.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23132e35'/%3E%3Cpath fill='none' stroke='%239defbc' stroke-width='2' d='M5 24Q14 -9 27 24M9 24Q16 4 23 24M13 24Q16 14 19 24'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="report.css">
+<script defer src="data/results.js"></script>
+<script defer src="attention/cases.js"></script>
+<script defer src="report.js"></script>
+<script defer src="attention.js"></script>
+</head>
+<body id="top">
+<header><nav class="page"><a class="brand" href="../../"><svg width="31" height="31" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="6" fill="#132e35"/><path fill="none" stroke="#9defbc" stroke-width="2" stroke-linecap="round" d="M5 24Q14 -9 27 24M9 24Q16 4 23 24M13 24Q16 14 19 24"/></svg>Computational Robotics</a>
+<div class="nav"><a href="../2026-12-27-exp-1/">← Exp-1</a><a href="#direct">Exp-1.2</a><a href="#encoders">Exp-1.3</a><a href="#attention">Attention viewer</a><a href="#results">All results</a><a href="../2026-12-29-exp-2/">Exp-2 →</a></div></nav></header>
+<main class="page">
+<noscript>Enable JavaScript for the interactive diagrams and tables, or <a href="data/seed-results.csv">download the seed results</a>.</noscript>
+<div class="intro">
+<div><div class="eyebrow">GeneralDexTrack &nbsp; / &nbsp; Exp-1.2 + Exp-1.3</div>
+<h1>World models and<br> point encoders</h1>
+<p class="lead">Does predicting several steps at once improve policy training? Can the hand grasp better by attending to the surface near each finger? We tested these changes separately on the same 252 objects.</p>
+<div class="row"><a class="primary" href="#attention">Inspect a trained grasp ↓</a><a href="#results">Compare all stages ↓</a></div></div>
+<div class="compareCard"><div class="eyebrow">Final Soup3 &nbsp; / &nbsp; Selected plans</div>
+<div id="summary"></div><small>Mean of seeds 17, 39 and 83 · 3 pose conditions per object</small></div>
+</div>
+<div class="status" id="status"></div>
+<section id="system">
+<div class="eyebrow">The shared policy</div>
+<h2>Where the two changes fit</h2>
+<p>At 30 Hz, the actor predicts corrections to the next reference pose. The critic estimates the remaining return. The world model predicts the effects of candidate actions to help train the actor. Only the actor is needed to control the hand.</p>
+<div class="system">
+<div class="route">
+<div class="routeName">Deployment<br><small>and training</small></div>
+<div class="box"><b>Wrist-frame points</b><span>128 object + 64 scene<br>XYZ and a source flag</span></div><span class="arrow">→</span>
+<a href="#encoders" class="box focus"><small>Exp-1.3</small><b>Actor encoder</b><span>192 × 4 → 256</span></a><span class="arrow">→</span>
+<div class="box"><b>Actor MLP</b><span>+ 355 observed values<br>611 → 1,024 → 1,024 → 512</span></div><span class="arrow">→</span>
+<div class="box"><b>28 corrections</b><span>22 finger joints<br>6 wrist components</span></div>
+</div>
+<div class="route">
+<div class="routeName">Training only<br><small>Imagination</small></div>
+<div class="box"><b>Initial observation</b><span>362 privileged values<br>+ own PointNet → 618</span></div><span class="arrow">→</span>
+<a href="#direct" class="box focus alt"><small>Exp-1.2</small><b>World model</b><span>+ action sequence</span></a><span class="arrow">→</span>
+<div class="box"><b>Predicted rollout</b><span>State, reward and stop<br>+ critic at the last step</span></div><span class="arrow">→</span>
+<div class="box"><b>TRPO update</b><span>Combine gradients from<br>imagination and MuJoCo</span></div>
+</div>
+</div>
+<p class="note">The actor, critic and world model each learn their own point features in the baseline. At each step the estimated object pose and wrist pose transform the same 128 samples into wrist coordinates. The hand re-encodes them with up to 64 nearby scene points. The critic’s own 256 point features and 362 simulator values feed a 618 → 1,024 → 1,024 → 512 → 1 network. <a href="../2026-12-27-exp-1/#architecture">Trace the baseline training loop</a> or <a href="../2026-12-27-exp-1/#policy-inputs">inspect the 355 policy inputs</a>.</p>
+</section>
+<section id="direct">
+<div class="eyebrow blue">Exp-1.2 &nbsp; / &nbsp; World model</div>
+<h2>Predict each future state from the start</h2>
+<p class="lead">The baseline advances a one-step model repeatedly. The direct model holds the starting observation fixed and predicts each displacement from that start. The actor still reacts to each forecast when it chooses the next action. These changes affect training only. The deployed actor keeps its original PointNet.</p>
+<div id="directBoard" class="board"></div>
+<p><b>All five direct models lost ground.</b> The strongest, the 32-step Transformer, reached 70.63%. It trailed the original eight-step TRPO recipe by 8.77 percentage points and the one-step predictor with 32 steps of imagination by 10.63 points. Every seed lost to both controls.</p>
+<h3>Which inputs can a forecast use?</h3>
+<div class="diagram">
+<div class="row title"><label>Predictor<select id="decoder"><option value="dt8">Transformer · 8</option><option value="dt16">Transformer · 16</option><option value="dt32">Transformer · 32</option><option value="dt16j">Transformer · 16 + Jacobian</option><option value="dmlp8">Direct MLP · 8</option></select></label>
+<label class="slider"><span>Forecast step <output id="leadLabel"></output></span><input type="range" id="lead" min="1" max="8" value="4"></label></div>
+<div class="sequence"><div class="seqHead"><b>Action sequence</b><small>Choose a step to change the visible prefix</small></div><div id="tokens" role="group" aria-label="Forecast step"></div>
+<div id="formula" aria-live="polite"></div></div>
+<div class="flow" id="wmFlow"></div><p class="explain" id="wmText"></p>
+</div>
+<div class="columns">
+<article><h4>Learning from recorded actions</h4><p>Replay supplies the full action sequence. We fit all forecast steps in parallel, with 4,096 target slots before masking. The batch contains 512 windows at horizon 8, 256 at 16, or 128 at 32. Each forecast step has its own displacement normalization. The trainer fits a fresh world model in each training stage.</p>
+<p>The loss sums state and reward squared errors with binary cross-entropy for termination. We keep the terminal reward and stop label, mask the reset state and ignore later steps.</p></article>
+<article><h4>Imagining a policy in closed loop</h4><p>Future actions are unknown. The actor reads the predicted state and updated wrist-frame points, then chooses the next action. The Transformer caches keys and values with gradients intact. Its four initial memory tokens stay fixed throughout the rollout.</p>
+<p>The objective sums discounted rewards weighted by predicted survival and adds the critic’s terminal value when the horizon allows. Backpropagation passes through the actor’s responses. Only the first action directly updates actor parameters.</p></article>
+</div>
+<details open><summary>What did Jacobian supervision add?</summary>
+<p>At 16 steps we also trained on the response to a small action change. In 128 extra environments, MuJoCo applied opposite perturbations of size 0.02 to the first action and held later actions fixed. A centered finite difference gave a directional target at each valid lead. We matched model Jacobian–vector products to these targets using a scaled smooth L1 loss with weight 0.25.</p>
+<p>This added 4,096 simulator steps per update. The final change in success relative to the plain 16-step Transformer was <b>+0.13 points</b> with a paired 95% interval from −14.02 to +10.71. The three seeds give little evidence of an improvement.</p></details>
+<details><summary>Did accurate forecasts give useful action gradients?</summary>
+<p>We separately probed the predicted return derivative against two MuJoCo rollouts with opposite first-action perturbations. Here the actor chose subsequent actions in feedback. The probe compares finite changes at radius 0.02 and supplies no training labels.</p>
+<div id="diagnostic" class="scroll" tabindex="0"></div>
+<p class="note">Means over the last nine Frontier diagnostics per seed, 128 directions per diagnostic. Lower eight-step state error and higher direction agreement are desirable. State error averages squared errors over 140 observation components in their original feature units, excluding the reference targets and clock. The models saw different policy distributions. The original TRPO run has no comparable derivative measurement.</p>
+<p>All five average cosines are near zero. For example, the 16-step Transformer had the lowest eight-step prediction error in this window and only 49.2% sign agreement. This suggests one possible explanation for weak policy learning. These probes cannot establish the cause of the score drop.</p></details>
+</section>
+<section id="encoders">
+<div class="eyebrow">Exp-1.3 &nbsp; / &nbsp; Actor architecture</div>
+<h2>How should the hand read a scan?</h2>
+<p class="lead">All seven variants see the same 128 object points and 64 scene slots. Each gives the actor 256 features. We changed how the actor encodes geometry while keeping the critic architecture and the eight-step imagination recipe fixed. At initialization, the rest of the policy, the critic and world model share matched weights across variants within each seed.</p>
+<div id="encodersBoard" class="board"></div>
+<p id="encoderFinding"></p>
+<p id="maskFinding" hidden></p>
+<h3>Inside each encoder</h3>
+<p class="note">Choose a row to trace the path from the actor’s input to its 256 geometry features. Parameter counts cover the deployed geometry encoder only.</p>
+<div class="lab"><div id="encoderKeys" role="group" aria-label="Choose an encoder"></div>
+<div class="inspector" aria-live="polite">
+<div id="encoderName"></div><div class="flow" id="encoderFlow"></div>
+<div id="encoderDetails"></div>
+</div></div>
+<details><summary>What is shared across the attention encoders?</summary>
+<p>Local, set and patch models process object points separately from the 64 context slots. Each uses 32-channel object tokens. A 4 → 16 → 16 network embeds scene slots. Max and mean pooling produce 64 object features and 32 scene features, concatenated and projected from 96 to 256. Padded context slots cannot become surface neighbors.</p>
+<p>The set and patch attention blocks each have four heads of width eight, pre-normalization, residual connections and a 32 → 64 → 32 GELU feed-forward layer. Local attention uses one 32-channel affinity per point pair. Discrete neighborhood selection stays fixed during differentiation. The fingertip model adds a separate branch to the original PointNet.</p></details>
+<details><summary>What changes during masked reconstruction?</summary>
+<p>Every policy update samples 2,048 states. The trainer hides the members of six of the twelve patches. Their centers remain visible. It removes those members from overlapping visible neighborhoods too. A 32 → 64 → 48 decoder predicts 16 relative XYZ coordinates for each hidden patch. A symmetric squared Chamfer loss measures the match without requiring an ordering.</p>
+<p>The decoder alone uses Adam at 0.001. Before the TRPO Fisher solve, the auxiliary descent direction is scaled to 10% of the policy gradient norm on the encoder parameters and added to the update. The KL and surrogate improvement checks remain in place. The deployed policy discards the decoder. The F and G variants start with identical policy weights.</p></details>
+</section>
+<section id="attention">
+<div class="eyebrow">Exp-1.3 E &nbsp; / &nbsp; Trained attention</div>
+<h2>Which points does each finger attend to?</h2>
+<p class="lead">Inspect the actual attention weights from a final Soup3 policy. Each finger can read from 128 object points or choose a null token that contributes no surface feature.</p>
+<div class="viewer">
+<div class="row head"><label>Matched trial<select id="trial"></select></label><div id="trialMeta"></div></div>
+<div class="stage">
+<div class="dark"><canvas id="scan" tabindex="0" role="img" aria-label="Recorded 3D object points with per-finger attention. Drag or use the arrow keys to rotate."></canvas>
+<div id="scanState" role="status"></div>
+<div class="stageHint"><span>Drag to rotate</span><button id="resetView">Reset view</button></div>
+<div class="key"><span><i></i>Object point</span><span><i></i>Higher weight</span><span><i></i>Fingertip</span><span><i></i>Next target</span></div></div>
+<div class="readout"><div class="eyebrow">Choose a finger</div>
+<div id="fingerKeys" role="group" aria-label="Finger query"></div>
+<div id="tipStats"></div>
+<div class="row peaks"><button id="peakWeight">Peak weight</button><button id="peakTouch">Peak touch</button></div>
+</div></div>
+<div class="row playback"><button class="primary" id="play">▶ Play</button><input id="time" aria-label="Action step" type="range" min="0" max="1" value="0"><output id="clock"></output><select id="speed" aria-label="Playback speed"><option value="0.25">0.25×</option><option value="0.5" selected>0.5×</option><option value="1">1×</option></select></div>
+</div>
+<p class="note">Gold points have higher attention for the selected finger. Bars sum the attention assigned to all object points. The rest goes to the null token. The viewer centers the perceived object in wrist coordinates. It omits the scene slots, which only enter the global PointNet branch of this encoder. Touch is a separate sensor reading. A high attention weight alone does not establish physical contact or a causal explanation of success.</p>
+<div class="columns">
+<article><h4>How the finger queries the scan</h4>
+<p>Each query uses eight values. They describe the current fingertip relative to the object center, its displacement to the next reference tip, the planned contact flag and log-transformed touch. A shared 8 → 32 → 16 network adds a learned identity for each finger. The 128 centered XYZ points pass through a 3 → 32 → 32 network that splits into 16-channel keys and values.</p>
+<div class="math">scoreᵢⱼ = qᵢ · kⱼ / 4 − ‖tipᵢ − pointⱼ‖² / (2σ²)</div>
+<p>A 2 cm distance scale σ favors nearby points. The softmax includes a null logit of −4.5. Each finger returns a weighted value, a weighted 3D offset and its total surface weight. The five 20-value summaries are projected from 100 to 256 and added to PointNet’s global feature.</p></article>
+<article><h4>What the examples represent</h4>
+<p>Across all 2,268 matched object trials, the fingertip policy recovered <b>153</b> baseline failures and lost <b>137</b> baseline successes. When both selected the same plan, there were <b>36</b> recoveries and <b>35</b> losses. In 219 of the 290 trials with different outcomes, the two policies also chose different plans.</p>
+<p>The viewer shows all 12 same-plan recoveries on Google Scanned Objects. On the first trial, GSO0566, both policies chose plan 004. Fingertip attention finished 3.09 cm from the goal and TRPO finished 11.10 cm away. We replayed the original evaluation batches and recorded 3,419 actor calls across all 12 trials. We checked each replay against its original outcome and errors. These cases illustrate the computation. The tables include the failures too.</p>
+<p>To compare with the earlier methods, <a href="../2026-12-27-exp-1/#round2-replays">open the Exp-1 MuJoCo replays</a>.</p></article>
+</div>
+</section>
+<section id="results">
+<div class="eyebrow">Results &nbsp; / &nbsp; Matched seeds</div>
+<h2>Follow each method through training</h2>
+<p class="lead">Compare the same six checkpoints across studies. Soup3 averages the weights from SWA and its two parallel fine-tuning branches. T2 and F both start at the stochastic weight average (SWA) of four Frontier checkpoints.</p>
+<div class="row selectors"><label>Evaluation<select id="metric"></select></label><label>Reported value<select id="value"><option value="mean">Mean of 3 seeds</option><option value="delta">Change vs TRPO</option><option value="17">Seed 17</option><option value="39">Seed 39</option><option value="83">Seed 83</option></select></label></div>
+<p id="metricNote" class="note"></p>
+<div class="scroll" id="stages" tabindex="0" role="region" aria-label="Success across stages"></div>
+<p class="note">Each mean requires all three seeds. A fraction such as 2/3 counts finished evaluations. A dash indicates no score yet. Individual seeds are available in the selector. The shared TRPO control appears once.</p>
+<h3>Paired Soup3 comparisons</h3>
+<p>Each difference compares corresponding training seeds on the selected-plan benchmark. The interval resamples seeds and object identities within each source 4,000 times, retaining the pose trials together. These exploratory 95% intervals have no multiple-comparison adjustment.</p>
+<div class="scroll" id="pairs" tabindex="0" role="region" aria-label="Paired changes and intervals"></div>
+</section>
+<section id="data">
+<div class="eyebrow">Methods &nbsp; / &nbsp; Downloads</div>
+<h2>What stayed fixed?</h2>
+<div class="columns">
+<article><h4>Training</h4>
+<p>Seeds 17, 39 and 83 start from fresh network weights with warmed input statistics and action noise. G5 and Frontier each train for 325 updates on 11,245 planned motions. SWA averages Frontier checkpoints 200, 250, 300 and 325. T2 and F each train for 649 updates on 13,709 thin-object and 13,403 large-object plans respectively. Each list retains G5. One OakInk2 reference retains negligible weight (10⁻⁶).</p>
+<p>Each completed training run uses 510,656,512 policy transitions. Trust region policy optimization (TRPO) mixes separately normalized MuJoCo advantage and model-based gradients equally. The critic and dynamics model only support training. Exp-1.3 uses a one-step world model with eight imagined steps. The two studies reuse the Exp-1 controls.</p></article>
+<article><h4>Evaluation</h4>
+<p>Each policy selects among six plans for each of 252 held-out objects using a partial scan. The selected plan runs under three pose conditions on the true object. We average 756 outcomes per seed. The object must finish within 5 cm of its target position, with at most 10 mm penetration and no detected pass-through. The direct-motion tests also enforce the position bound throughout flagged short-travel motions.</p>
+<p>Full-path tests require position error below 5 cm and orientation error at most 30° throughout. The 99 human motions and the separate 17 DexYCB motions use the earlier Exp-1 tests. <a href="../2026-12-29-exp-2/#tests">Exp-2 has different human splits.</a> All reported checkpoints were fixed before evaluation.</p></article>
+</div>
+<div class="row downloads"><a href="data/seed-results.csv" download>Seed results ↓</a><a href="data/contrasts.csv" download>Paired changes ↓</a><a href="data/diagnostics.csv" download>Forecast diagnostics ↓</a><a href="data/guide.txt">Field guide ↗</a></div>
+<p class="note" id="asOf"></p>
+<p class="note">GeneralDexTrack v2 · MuJoCo simulator · Sharpa Wave. The attention examples use <a href="https://goo.gle/scanned-objects">Google Scanned Objects</a> by Google Research under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Surface samples and transforms are derived from the experiment’s partial scans. <a href="../2026-12-27-exp-1/licenses.txt">Project data and model credits</a>.</p>
+</section>
+<footer class="row"><a href="../../">All websites</a><a href="../2026-12-27-exp-1/">Exp-1 baseline</a><a href="../2026-12-29-exp-2/">Exp-2 human motion</a><a href="#top">Back to top ↑</a></footer>
+</main></body></html>
