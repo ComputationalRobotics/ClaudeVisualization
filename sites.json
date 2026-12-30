@@ -22,7 +22,7 @@
         {
           "id": "2026-12-29-architectures",
           "label": "Exp-1.2 and Exp-1.3 · World models and point encoders",
-          "date": "2026-12-29",
+          "date": "2026-12-30",
           "summary": "Compare five direct predictors and seven point encoders on 252 objects. Trace each architecture and inspect the attention of five fingers in 12 recorded grasps.",
           "path": "generaldextrack/2026-12-29-architectures/"
         },
@@ -35,9 +35,9 @@
         },
         {
           "id": "2026-12-27-exp-1",
-          "label": "Exp-1, Exp-1+ and Exp-1.1 · Training and scan density",
-          "date": "2026-12-29",
-          "summary": "Exp-1+ reached 82.45% on 252 held-out objects. Compare 57 runs and inspect policy scans and contact forces in 27 released Soup3 pairs and 179 matched comparisons.",
+          "label": "Exp-1 through Exp-1.3 · All results and MuJoCo replays",
+          "date": "2026-12-30",
+          "summary": "Exp-1+ reached 82.45% on 252 held-out objects. Compare all 93 runs and inspect policy scans and contact forces in 27 released Soup3 pairs and 179 matched comparisons.",
           "path": "generaldextrack/2026-12-27-exp-1/"
         }
       ]

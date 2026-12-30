@@ -7,7 +7,7 @@
 <meta name="description" content="Direct dynamics and 3D point encoders for dexterous manipulation. Explore trained fingertip attention and compare six policy checkpoints on 252 held-out objects.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23132e35'/%3E%3Cpath fill='none' stroke='%239defbc' stroke-width='2' d='M5 24Q14 -9 27 24M9 24Q16 4 23 24M13 24Q16 14 19 24'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="report.css">
-<script defer src="data/results.js"></script>
+<script defer src="data/results.js?v=eddca39"></script>
 <script defer src="attention/cases.js"></script>
 <script defer src="report.js"></script>
 <script defer src="attention.js"></script>
@@ -16,7 +16,7 @@
 <header><nav class="page"><a class="brand" href="../../"><svg width="31" height="31" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="6" fill="#132e35"/><path fill="none" stroke="#9defbc" stroke-width="2" stroke-linecap="round" d="M5 24Q14 -9 27 24M9 24Q16 4 23 24M13 24Q16 14 19 24"/></svg>Computational Robotics</a>
 <div class="nav"><a href="../2026-12-27-exp-1/">← Exp-1</a><a href="#direct">Exp-1.2</a><a href="#encoders">Exp-1.3</a><a href="#attention">Attention viewer</a><a href="#results">All results</a><a href="../2026-12-29-exp-2/">Exp-2 →</a></div></nav></header>
 <main class="page">
-<noscript>Enable JavaScript for the interactive diagrams and tables, or <a href="data/seed-results.csv">download the seed results</a>.</noscript>
+<noscript>Enable JavaScript for the interactive diagrams and tables, or <a href="data/seed-results.csv?v=eddca39">download the seed results</a>.</noscript>
 <div class="intro">
 <div><div class="eyebrow">GeneralDexTrack &nbsp; / &nbsp; Exp-1.2 + Exp-1.3</div>
 <h1>World models and<br> point encoders</h1>
@@ -49,7 +49,7 @@
 <p class="note">The actor, critic and world model each learn their own point features in the baseline. At each step the estimated object pose and wrist pose transform the same 128 samples into wrist coordinates. The hand re-encodes them with up to 64 nearby scene points. The critic’s own 256 point features and 362 simulator values feed a 618 → 1,024 → 1,024 → 512 → 1 network. <a href="../2026-12-27-exp-1/#architecture">Trace the baseline training loop</a> or <a href="../2026-12-27-exp-1/#policy-inputs">inspect the 355 policy inputs</a>.</p>
 </section>
 <section id="direct">
-<div class="eyebrow blue">Exp-1.2 &nbsp; / &nbsp; World model</div>
+<div class="eyebrow blue">Exp-1.2 &nbsp; / &nbsp; World model &nbsp; / &nbsp; Final · 90 of 90 evaluations</div>
 <h2>Predict each future state from the start</h2>
 <p class="lead">The baseline advances a one-step model repeatedly. The direct model holds the starting observation fixed and predicts each displacement from that start. The actor still reacts to each forecast when it chooses the next action. These changes affect training only. The deployed actor keeps its original PointNet.</p>
 <div id="directBoard" class="board"></div>
@@ -78,7 +78,7 @@
 <p>All five average cosines are near zero. For example, the 16-step Transformer had the lowest eight-step prediction error in this window and only 49.2% sign agreement. This suggests one possible explanation for weak policy learning. These probes cannot establish the cause of the score drop.</p></details>
 </section>
 <section id="encoders">
-<div class="eyebrow">Exp-1.3 &nbsp; / &nbsp; Actor architecture</div>
+<div class="eyebrow">Exp-1.3 &nbsp; / &nbsp; Actor architecture &nbsp; / &nbsp; Final · 126 of 126 evaluations</div>
 <h2>How should the hand read a scan?</h2>
 <p class="lead">All seven variants see the same 128 object points and 64 scene slots. Each gives the actor 256 features. We changed how the actor encodes geometry while keeping the critic architecture and the eight-step imagination recipe fixed. At initialization, the rest of the policy, the critic and world model share matched weights across variants within each seed.</p>
 <div id="encodersBoard" class="board"></div>
@@ -151,9 +151,9 @@
 <p>Each policy selects among six plans for each of 252 held-out objects using a partial scan. The selected plan runs under three pose conditions on the true object. We average 756 outcomes per seed. The object must finish within 5 cm of its target position, with at most 10 mm penetration and no detected pass-through. The direct-motion tests also enforce the position bound throughout flagged short-travel motions.</p>
 <p>Full-path tests require position error below 5 cm and orientation error at most 30° throughout. The 99 human motions and the separate 17 DexYCB motions use the earlier Exp-1 tests. <a href="../2026-12-29-exp-2/#tests">Exp-2 has different human splits.</a> All reported checkpoints were fixed before evaluation.</p></article>
 </div>
-<div class="row downloads"><a href="data/seed-results.csv" download>Seed results ↓</a><a href="data/contrasts.csv" download>Paired changes ↓</a><a href="data/diagnostics.csv" download>Forecast diagnostics ↓</a><a href="data/guide.txt">Field guide ↗</a></div>
+<div class="row downloads"><a href="data/seed-results.csv?v=eddca39" download>Seed results ↓</a><a href="data/contrasts.csv?v=eddca39" download>Paired changes ↓</a><a href="data/diagnostics.csv" download>Forecast diagnostics ↓</a><a href="data/guide.txt">Field guide ↗</a></div>
 <p class="note" id="asOf"></p>
 <p class="note">GeneralDexTrack v2 · MuJoCo simulator · Sharpa Wave. The attention examples use <a href="https://goo.gle/scanned-objects">Google Scanned Objects</a> by Google Research under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Surface samples and transforms are derived from the experiment’s partial scans. <a href="../2026-12-27-exp-1/licenses.txt">Project data and model credits</a>.</p>
 </section>
-<footer class="row"><a href="../../">All websites</a><a href="../2026-12-27-exp-1/">Exp-1 baseline</a><a href="../2026-12-29-exp-2/">Exp-2 human motion</a><a href="#top">Back to top ↑</a></footer>
+<footer class="row"><a href="../../">All websites</a><a href="../2026-12-27-exp-1/#exp-direct">Exp-1 results by study</a><a href="../2026-12-29-exp-2/">Exp-2 human motion</a><a href="#top">Back to top ↑</a></footer>
 </main></body></html>
