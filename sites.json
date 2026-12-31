@@ -20,6 +20,13 @@
       "description": "A simulated hand learns to manipulate unfamiliar objects. Compare successes and failures on planned grasps and human motions, then explore how the training recipe and data affect tracking.",
       "data": [
         {
+          "id": "2026-12-31-tracking-theory",
+          "label": "Theory · Learning to track through contact",
+          "date": "2026-12-31",
+          "summary": "How many trajectories and contacts are enough? Explore three interactive examples, proofs, a gradient analysis of 58,440 updates and a proposed training recipe.",
+          "path": "generaldextrack/2026-12-31-tracking-theory/"
+        },
+        {
           "id": "2026-12-29-architectures",
           "label": "Exp-1.2 and Exp-1.3 · World models and point encoders",
           "date": "2026-12-30",
