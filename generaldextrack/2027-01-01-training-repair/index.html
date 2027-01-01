@@ -6,7 +6,7 @@
 <meta name="description" content="Explore synchronized human-derived training references and MuJoCo repairs with SPIDER and GRASP, measured contact forces, and a second search on the failures.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23142f36'/%3E%3Cpath d='M5 24 Q13 -10 27 24' stroke='%2387f0cf' stroke-width='2' fill='none'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css?v=df06473d734a">
-<script defer src="data.js?v=9c623610d300"></script><script defer src="viewer.js?v=866e017366cb"></script>
+<script defer src="data.js?v=4cc99adb77a9"></script><script defer src="viewer.js?v=2fb72e76b7a7"></script>
 </head>
 <body>
 <header><nav class="page">
@@ -79,7 +79,8 @@
 <div class="eyebrow">02 &nbsp; / &nbsp; Matched budget</div><h2>How many training clips can be repaired?</h2>
 <p id="summary"></p><div id="overlap"></div>
 <div class="tableWrap"><table id="totals"></table></div>
-<p class="small">One vote per clip. The gallery illustrates the outcomes and is deliberately balanced across sources and failure types. Its proportions do not estimate success rates.</p>
+<p class="small">One vote per clip. The gallery includes examples from all sources and deliberately highlights failures. Its proportions do not estimate success rates.</p>
+<p id="byObject" hidden></p>
 <h3>Tracking and smoothness</h3>
 <div class="tableWrap"><table id="perf"></table></div>
 <p id="smoothNote" class="small"></p>
@@ -87,28 +88,40 @@
 <section class="block" id="recovery">
 <div class="eyebrow">03 &nbsp; / &nbsp; Additional search</div><h2>Can another grasp rescue a failure?</h2>
 <p id="recoveryText"></p><div id="extraStats"></div>
+<h3>Start from a different grasp</h3>
 <p>We first try six previously trained Exp-2 policies at half and one-third speed. For unresolved cases, we measure finger load and pose error, then try 48 changes to the full sequence. Candidate changes include easing a heavy pinch, closing earlier, enlisting the middle and ring fingers, or turning the wrist around the object center. A search over combinations favors low peak pose error.</p>
-<p>The extra search uses more simulations. It runs only on failures and stays separate from the two-method benchmark and its training bank. A failed search leaves a case unresolved. It does not prove the motion impossible.</p>
+<p>The extra search uses more simulations. It runs only on failures. We report those results separately and include the additional solutions in a second training run. A failed search leaves a case unresolved. It does not prove the motion impossible.</p>
 <div id="recoveryLinks"></div>
 <div id="ablate" hidden>
 <h3>How a single change affected the same starting grasp</h3>
-<p class="small">Each row compares the alternate open-loop start with the same start after one control change. Duration, initial state, physics and thresholds stay fixed within a row. These examples were chosen because the change worked. They do not estimate its average effect.</p>
+<p class="small">Each row compares an alternate open-loop start with the same start after one control change. Duration, initial state, physics and thresholds stay fixed within a row. These examples were chosen because the change worked. They do not estimate its average effect.</p>
 <div class="tableWrap"><table id="corrections"></table></div>
 </div>
+<h3>Correct the worst part of a grasp</h3>
+<p>The hand can still hold the object while it twists too far. In the HOT3D example the index finger has no load at 2.67 s. The thumb, middle and ring fingers carry almost all of it. We tried turning the wrist around the object center at the moment of the slip.</p>
+<p>Scoring changes on short windows with four end-to-end rechecks solved none of the eight examples. We then simulated every proposal through release. Two passed. The revised search starts from the better of the two failed trajectories and tests up to six rounds of 64 tapered changes to the wrist and fingers. Changes aim to reduce the worst errors over the entire path.</p>
+<div class="tableWrap"><table id="localResults" aria-label="Correction of failed SPIDER controls"></table></div>
+<p class="small">Each row uses the same half-speed reference, initial state and simulator as the matched comparison. The correction uses a separate optimization budget. It can trade slightly more position error for a large reduction in rotation error.</p>
+<p id="nearStats" hidden></p>
+<p id="unsolvedLinks"></p>
 <div id="extraBySource"></div>
 </section>
 <section class="block" id="methods">
 <div class="eyebrow">04 &nbsp; / &nbsp; Protocol</div><h2>What counts as a repair?</h2>
 <div class="methodGrid">
-<div><h3>1. Preserve the motion</h3><p>Keep the object center within 5 cm and orientation within 30° at every frame. Penetration must stay at or below 10 mm with no detected contact-normal flips. Require at least half of the dominant translation or rotation at its peak to exclude near-static solutions.</p></div>
+<div><h3>1. Preserve the motion</h3><p>Keep the object center error below 5 cm and the rotation error at or below 30° at every frame. Penetration must stay at or below 10 mm with no detected contact-normal flips. Require at least half of the dominant translation or rotation at its peak to exclude near-static solutions.</p></div>
 <div><h3>2. Reproduce the physics</h3><p>Reapply the saved motor targets and wrist weld commands in MuJoCo at 360 Hz. Restore the initial state once. Every recorded position and velocity must agree within 10⁻⁸. We never set the moving object pose during replay.</p></div>
 <div><h3>3. Keep one trajectory</h3><p>Where both pass, use the lower-cost solution. Recompute hand keypoints from realized robot states. Train eight-step mixed-gradient TRPO with 60% planned steps and 40% human-derived steps. Testing retains the original motions and speeds.</p></div>
 </div>
+<h3>Two balanced training sets</h3>
+<p id="banks">The first run uses the union of accepted SPIDER and GRASP references. The second adds one trajectory for each newly recovered clip. It gives priority to alternate feedback rollouts, then whole-clip contact search, then local corrections. The original synthetic training clips remain unchanged.</p>
+<p>Both runs use the same eight-step mixed-gradient TRPO, 128 input points and seeds 17, 39 and 83. The 2,048 simulator slots reserve 1,229 for planned clips, 409 for DexCanvas, 164 for DexYCB, 72 for HOI4D, 82 each for HOT3D and HRDexDB, and 10 for OakInk2. Within a human source, sampling weight grows with the square root of an object’s accepted clip count.</p>
+<p>We evaluate at the original speed on 1,912 clips of held-out objects, 1,192 new motions and the 252-object planned benchmark. A repair rate alone cannot tell us how well the trained policy generalizes.</p>
 <details><summary>Optimizer implementations, equal costs and smoothing</summary>
 <p>We adapted the sampling updates of <a href="https://github.com/facebookresearch/spider/blob/1d607af226dcb5aeb8c1013335732ab513fff125/spider/optimizers/sampling.py">SPIDER</a> and <a href="https://computationalrobotics.seas.harvard.edu/GRASP/">GRASP</a> to a common single-hand CPU MuJoCo environment. These are local implementations. SPIDER updates a Gaussian using the best 10% of sampled costs. GRASP uses tempering, resampling and Metropolis-corrected Langevin moves based on the <a href="https://github.com/ComputationalRobotics/GRASP_code/blob/ebe9925942e66778098a9c2db7db286bf41bbea1/grasp/optim/surrogate.py">upstream quadratic fit</a>.</p>
 <p>Both start from the same slowed reference and open-loop residuals from the original Exp-2 eight-step Soup3 policy, seed 17. They plan 16 control frames, execute eight and repeat. Each window contains five rounds of 64 proposals, plus six rechecks. Controllers use the same three knots, action limits and force guard.</p>
 <p>Write h(x) = √(1 + x²) − 1. In meters and radians the mean step cost includes 3h(center / 0.02), 1.3h(rotation / 0.25), 0.30h(wrist position / 0.04), 0.15h(wrist angle / 0.45), 0.35h(tips / 0.03), and 0.12h(joints / 0.4). Residual changes and magnitude receive squared penalties of 12 and 0.25. The squared excess depth above 5 mm, normalized by 5 mm, has weight 0.35. Squared excess force relative to the guard has weight 0.02.</p>
-<p>Both methods re-simulate the averages of their best 50 and eight proposals. A final pass tests the raw controls and three smoothed versions. Among passing solutions within 5% of the best passing cost we favor lower realized accelerations. We only smooth commands. All displayed states come from physics or the original target.</p>
+<p>The same rollout guard rejects divergent candidates. A filtered trajectory that crosses the simulator cutoff is ineligible. All remaining candidates still undergo the same checks. Both methods re-simulate the averages of their best 50 and eight proposals. A final pass tests the raw controls and three smoothed versions. Among passing solutions within 5% of the best passing cost we favor lower realized accelerations. We only smooth commands. All displayed states come from physics or the original target.</p>
 </details>
 <details><summary>Data, attribution and licenses</summary><div id="credits">
 <p>Human references were retargeted to Sharpa Wave and rendered here for research. We used the <a href="https://huggingface.co/datasets/Dex-GEM/DexCanvas">DexCanvas release</a> under <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a> and <a href="https://dex-ycb.github.io/">DexYCB</a> under <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a>. DexCanvas includes a small number of fallback references from Dexify. DexYCB uses one target and one hand per trial, without the other scene objects.</p>
