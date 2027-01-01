@@ -3,8 +3,8 @@ const $=id=>document.getElementById(id), {cases,agg,extra,matched,joined}=window
 const fmt=v=>v.toLocaleString("en-US"), pc=v=>(100*v).toFixed(1)+"%", f=(v,n=1)=>v.toFixed(n);
 const colors={warm:"#889c9d",goal:"#758c8b",spider:"#00776c",grasp:"#7954b0",rescue:"#ad590d",both:"#153b46",neither:"#93a6a6"};
 const names={goal:"Target",spider:"SPIDER",grasp:"GRASP",warm:"Warm start",rescue:"Recovery"};
-const captions={deg:"Rotation difference from the target. A frame above 30° fails.",cm:"Distance between object centers. A frame at 5 cm or more fails.",rise:"Height above each object's initial center.",net:"Length of the vector sum of all hand forces on the object.",load:"Added contact magnitudes, including opposing forces.",up:"Upward component of the force the hand applies to the object.",table:"Upward component of the force other surfaces apply to the object."};
-const metrics={deg:"°",cm:" cm",rise:" cm",load:" N",net:" N",up:" N",table:" N"};
+const captions={depth:"Maximum surface penetration in the saved pose. A frame above 10 mm fails.",deg:"Rotation difference from the target. A frame above 30° fails.",cm:"Distance between object centers. A frame at 5 cm or more fails.",rise:"Height above each object's initial center.",net:"Length of the vector sum of all hand forces on the object.",load:"Added contact magnitudes, including opposing forces.",up:"Upward component of the force the hand applies to the object.",table:"Upward component of the force other surfaces apply to the object."};
+const metrics={depth:" mm",deg:"°",cm:" cm",rise:" cm",load:" N",net:" N",up:" N",table:" N"};
 const labels={all:"All cases",both:"Both pass",spider:"SPIDER only",grasp:"GRASP only",neither:"Neither",rescue:"Recovered"};
 const video=$("movie"), cv=$("arrows"), ctx=cv.getContext("2d");
 let which="all",entry,arms=[],subset=[],cursor=0,selection=0,chart=[],graphBounds,playing=false,loading=false,firstSeek=0,token=0;
@@ -18,7 +18,7 @@ function results(){
   const z=agg.All,n=z.n,complete=n===17985;
   $("scope").textContent=complete?"Full-path pass rate · 17,985 clips":fmt(n)+" / 17,985 paired clips · interim";
   $("meter").innerHTML=["spider","grasp"].map(k=>bar(names[k],pc(z[k].passed/n),100*z[k].passed/n,colors[k])).join("");
-  $("headline").innerHTML="<b>"+fmt(z.accepted)+"</b> distinct motions accepted · "+pc(z.accepted/n)+" ↘";
+  $("headline").innerHTML="<b>"+fmt(z.accepted)+"</b> paired passes · "+pc(z.accepted/n)+(joined?"<br><b>"+fmt(joined.verified)+"</b> after extra search · "+pc(joined.verified/n):"")+" ↘";
   $("summary").innerHTML=(complete?"Across all 17,985 references":"In the first "+fmt(n)+" completed pairs")+", at least one method passes on <b>"+fmt(z.accepted)+" clips</b>. Of these, "+fmt(z.newly_recovered)+" had failed from the shared starting controls. The two optimizers also miss "+fmt(z.lost)+" cases that those starting controls passed."+(complete?"":" These are partial counts. Longer clips finish later.");
   $("overlap").innerHTML=[["both",z.both],["spider",z.spider_only],["grasp",z.grasp_only],["neither",n-z.accepted]].map(([k,count])=>'<div class="bucket" style="--tone:'+colors[k]+'"><span>'+labels[k]+'</span><b>'+fmt(count)+'</b><small>'+pc(count/n)+'</small></div>').join("");
   table("totals",["Source","Clips","Warm start","SPIDER","GRASP","Either","Either %"],Object.entries(agg).map(([ds,r])=>[ds,fmt(r.n),fmt(r.warm.passed),fmt(r.spider.passed),fmt(r.grasp.passed),fmt(r.accepted),pc(r.accepted/r.n)]));
@@ -27,14 +27,20 @@ function results(){
   if(matched){
     const m=matched.All;
     const signed=d=>(d>0?"+":"")+f(d*100);
+    $("commonResults").hidden=false;
+    $("commonText").textContent="Across the "+fmt(z.both)+" clips that both optimizers recover, SPIDER has the smaller mean tracking errors. GRASP has lower finger and wrist accelerations. These averages compare the same motions.";
+    table("common",["Method","Mean cost","Center · cm","Rotation · °","Tips · cm","Finger · rad/s²","Wrist · m/s²"],
+      ["spider","grasp"].map(k=>[names[k],...m.diagnostics[k].common.map((a,i)=>f(a,i>0?2:3))]));
+    table("violations",["Method","Center ≥ 5 cm","Rotation > 30°","Depth > 10 mm","Flip","Excursion < 50%"],
+      ["spider","grasp"].map(k=>[names[k],...m.diagnostics[k].violations.map(fmt)]));
     $("byObject").hidden=false;
-    $("byObject").textContent="DexCanvas accounts for "+pc(agg.DexCanvas.n/n)+" of the clips. Weighting each of the "+fmt(m.identities)+" object identities equally gives "+pc(m.macro[0])+" for SPIDER and "+pc(m.macro[1])+" for GRASP. The difference is "+signed(m.gap)+" percentage points, with a descriptive 95% interval of "+signed(m.identity95[0])+" to "+signed(m.identity95[1])+" from 10,000 paired resamples of identities. This measures sensitivity to which objects are counted. We used one search seed per clip.";
+    $("byObject").textContent="DexCanvas accounts for "+pc(agg.DexCanvas.n/n)+" of the clips. Weighting each of the "+fmt(m.identities)+" object identities equally gives "+pc(m.macro[0])+" for SPIDER and "+pc(m.macro[1])+" for GRASP. The difference is "+signed(m.gap)+" percentage points, with a descriptive 95% interval of "+signed(m.identity95[0])+" to "+signed(m.identity95[1])+" from 10,000 paired resamples of identities. This range includes zero. The lead is sensitive to which objects are counted. We used one search seed per clip.";
   }
   $("recoveryText").textContent="We inspected force replays where both optimizers failed. The cuboid and marker show why grip strength alone is an incomplete objective. The search tests contact timing, pressure and wrist orientation together.";
   $("extraStats").textContent=extra.n?fmt(extra.repaired)+" of "+fmt(extra.n)+" double failures recovered"+(extra.complete?"": " so far")+". Alternate policy rollouts recovered "+fmt(extra.feedback)+". Whole-clip optimization added "+fmt(extra.search)+" more.":"Additional recovery trials are in progress. Their results are excluded from the matched comparison.";
   const more=cases.filter(e=>e.rescue);
   if(more.length)$("recoveryLinks").innerHTML='<button data-case="'+more[0].id+'">Compare a recovered motion ↗</button> <button data-case="rescue-12" data-signal="load">See the recovered marker ↗</button>';
-  const showcase=more.filter(c=>c.before&&!c.before.repaired&&c.variant!=="combined"&&c.variant!=="peak");
+  const showcase=more.filter(c=>c.before&&!c.before.repaired&&c.variant!=="combined"&&c.variant!=="peak"&&c.variant!=="pinch");
   if(showcase.length){
     $("ablate").hidden=false;
     const changes={pivot:"Pivot around center",support:"Add finger support",unload:"Ease the pinch",arrival:"Lower the approach",hold:"Maintain closure",earlier:"Close earlier"};
@@ -51,14 +57,21 @@ function results(){
   if(remaining.length)$("unsolvedLinks").innerHTML="Still unresolved after both searches &nbsp; "+remaining.map(c=>'<button data-case="'+c.id+'" data-signal="deg">'+c.title+' ↗</button>').join(" ");
   const pairCount=joined?.all;
   if(joined){
-    $("extraStats").textContent=fmt(pairCount.combined)+" of "+fmt(pairCount.n)+" double failures recovered ("+pc(pairCount.combined/pairCount.n)+"). Alternate feedback provided "+fmt(pairCount.feedback)+", contact search added "+fmt(pairCount.force)+" and the local correction contributed another "+fmt(pairCount.added)+". "+fmt(pairCount.unresolved)+" remain unresolved.";
+    $("extraStats").textContent=fmt(pairCount.combined)+" of "+fmt(pairCount.n)+" double failures recovered ("+pc(pairCount.combined/pairCount.n)+"). Alternate feedback provided "+fmt(pairCount.feedback)+", whole-clip search added "+fmt(pairCount.force)+", local corrections added "+fmt(pairCount.added)+", and pressure relief added "+fmt(pairCount.relief)+". "+fmt(pairCount.unresolved)+" remain unresolved.";
+    table("totals",["Source","Clips","Warm start","SPIDER","GRASP","Either","Either %","Expanded","Expanded %"],Object.entries(agg).map(([ds,r])=>{
+      const expanded=r.accepted+joined.by_source[ds].combined;
+      return [ds,fmt(r.n),fmt(r.warm.passed),fmt(r.spider.passed),fmt(r.grasp.passed),fmt(r.accepted),pc(r.accepted/r.n),fmt(expanded),pc(expanded/r.n)];
+    }));
+    $("summary").innerHTML+=" <b>Expanded</b> includes all successful follow-up attempts after removing duplicates. Those attempts used extra compute.";
+    $("reliefStats").hidden=false;
+    $("reliefStats").textContent="Across "+fmt(joined.normal.n)+" remaining cases where at least one original attempt failed only on penetration, "+fmt(joined.normal.passed)+" passed after corrections at the deepest contact. We used the joint Jacobian to estimate which finger movement would separate the surfaces. Counting the two-finger experiment and removing overlap with local corrections yields "+fmt(pairCount.relief)+" unique additions.";
     const near=joined.near;
     $("nearStats").hidden=false;
     $("nearStats").textContent="On "+fmt(near.n)+" other near misses, local correction recovered "+fmt(near.peak)+" ("+pc(near.peak/near.n)+"). Of these, "+fmt(near.added)+" had resisted both alternate feedback and whole-clip search. The set excludes the eight examples used for development. The preferred initial arm had to be within 8 cm, 48° and 13 mm penetration and pass the flip and motion tests. We kept the original stricter thresholds for all reported successes.";
-    $("banks").innerHTML="The matched set contains <b>"+fmt(joined.paired)+"</b> human-derived trajectories. The expanded set contains <b>"+fmt(joined.verified)+"</b> ("+pc(joined.verified/joined.total)+" of all training references). It adds one solution per recovered clip. When multiple solutions pass, we take the alternate feedback rollout, then whole-clip contact search, then local correction, in that order. Both sets use the same planned trajectories.";
+    $("banks").innerHTML="The matched set contains <b>"+fmt(joined.paired)+"</b> human-derived trajectories. The expanded set contains <b>"+fmt(joined.verified)+"</b> ("+pc(joined.verified/joined.total)+" of all training references). It adds one solution per recovered clip. When multiple solutions pass, we take the alternate feedback rollout, then whole-clip contact search, then local correction and finally pressure relief. Both sets use the same planned trajectories."+(joined.coverage?" Coverage rises from "+fmt(matched.All.covered)+" to "+fmt(joined.coverage)+" of "+fmt(matched.All.identities)+" object identities.":"");
     $("extraBySource").innerHTML='<h3>Additional recoveries by source</h3><div class="tableWrap"><table id="breakdown"></table></div><p class="small" id="secondaryNote"></p>';
-    table("breakdown",["Source","Both missed","Feedback","Whole clip","Local only","Recovered","Unresolved"],Object.entries(joined.by_source).map(([s,a])=>[s,fmt(a.n),fmt(a.feedback),fmt(a.force),fmt(a.added),fmt(a.combined),fmt(a.unresolved)]));
-    $("secondaryNote").textContent="Counts are disjoint within each source. Of the additional solutions, "+fmt(extra.two+pairCount.added)+" use half speed and "+fmt(extra.three)+" use one-third speed. The maximum absolute state discrepancy in independent replay was "+joined.max_error+".";
+    table("breakdown",["Source","Both missed","Feedback","Whole clip","Local","Relief","Recovered","Unresolved"],Object.entries(joined.by_source).map(([s,a])=>[s,fmt(a.n),fmt(a.feedback),fmt(a.force),fmt(a.added),fmt(a.relief),fmt(a.combined),fmt(a.unresolved)]));
+    $("secondaryNote").textContent="Counts are disjoint within each source. Of the additional solutions, "+fmt(extra.two+pairCount.added+pairCount.relief)+" use half speed and "+fmt(extra.three)+" use one-third speed. The maximum absolute state discrepancy in independent replay was "+joined.max_error+".";
   }else if(extra.by_source){
     $("extraBySource").innerHTML='<h3>Alternate starts and whole-clip search</h3><div class="tableWrap"><table id="breakdown"></table></div><p class="small">The separate trial of local corrections is still in progress. Its results are excluded from this table.</p>';
     table("breakdown",["Source","Tried","Feedback","Whole clip","Recovered","Remaining"],Object.entries(extra.by_source).map(([s,a])=>[s,fmt(a.n),fmt(a.feedback),fmt(a.search),fmt(a.repaired),fmt(a.unresolved)]));
@@ -81,7 +94,7 @@ function go(id,frame,signal){
   if(!target)return;
   which=target.rescue?"rescue":"all";
   $("source").value="all";filterSource();
-  if(signal)$("signal").value=signal;
+  if(signal)$("signal").value=signal;else if(target.variant==="pinch")$("signal").value="depth";
   openClip(subset.indexOf(target),frame);
 }
 function firstBad(a){
@@ -109,9 +122,9 @@ function openClip(i,requested){
   $("scrub").max=c.n-1;
   let failures=["spider","grasp"].filter(k=>!c[k].repaired);
   if(c.rescue){
-    const family={peak:"a local change to the original "+names[c.start]+" controls, scored through release",pivot:"a wrist rotation about the object center",support:"middle- and ring-finger support",unload:"reduced finger closure during high pressure",arrival:"a lower approach",combined:"a combination of finger and wrist changes",feedback:"an alternate closed-loop policy"};
+    const family={pinch:"a brief coordinated change to the thumb and index finger",peak:"a local change to the original "+names[c.start]+" controls, scored through release",pivot:"a wrist rotation about the object center",support:"middle- and ring-finger support",unload:"reduced finger closure during high pressure",arrival:"a lower approach",combined:"a combination of finger and wrist changes",feedback:"an alternate closed-loop policy"};
     $("verdict").innerHTML="<strong>Recovered in a separate search.</strong> "+c.rescueType+" The fourth view uses "+(family[c.variant]||"a modified control sequence")+"."+
-      (c.before?" Relative to its own starting controls, peak orientation error changed from "+f(c.before.max_deg)+"° to "+f(c.rescue.max_deg)+"° and peak center error from "+f(c.before.max_cm,2)+" to "+f(c.rescue.max_cm,2)+" cm.":"")+
+      (c.variant==="pinch"||c.variant==="unload"?" Peak penetration fell from "+f(c.before.pen_mm,2)+" to "+f(c.rescue.pen_mm,2)+" mm. Peak center and rotation errors were "+f(c.rescue.max_cm,2)+" cm and "+f(c.rescue.max_deg)+"°." : c.before?" Relative to its own starting controls, peak orientation error changed from "+f(c.before.max_deg)+"° to "+f(c.rescue.max_deg)+"° and peak center error from "+f(c.before.max_cm,2)+" to "+f(c.rescue.max_cm,2)+" cm.":"")+
       (c.tempo===3?" The recovery is shown at matching phase. It took 1.5× as long as the other three views.":"");
   }else{
     $("verdict").innerHTML=(c.winner?"<strong>"+names[c.winner]+" selected.</strong> "+(failures.length?"":"Both pass and "+names[c.winner]+" has the lower cost. "):"<strong>Neither passes this comparison.</strong> ")+failures.map(k=>names[k]+" misses with "+issues(c[k])+".").join(" ")+(c.followup?" "+c.followup:"");
@@ -136,6 +149,8 @@ function openClip(i,requested){
   for(const k of arms){
     const a=c[k],ix=firstBad(a),p=a.force.map(v=>v[1]);
     if(ix>=0&&k!=="rescue")jump+='<button data-time="'+ix+'">'+names[k]+' first pose miss · '+f(ix/30,2)+' s</button>';
+    const peak=a.depth.indexOf(Math.max(...a.depth));
+    if(Math.max(...a.depth)>10)jump+='<button data-time="'+peak+'" data-depth="yes">'+names[k]+' peak depth</button>';
     const j=p.indexOf(Math.max(...p));if(p[j]>0)jump+='<button data-time="'+j+'" data-load="yes">'+names[k]+' peak contact</button>';
   }
   $("jumps").innerHTML=jump;
@@ -188,7 +203,7 @@ function makeChart(){
   const signal=$("signal").value;
   $("caption").textContent=captions[signal];
   chart=(signal==="rise"?["goal",...arms]:arms).map(k=>({k,values:k==="goal"?entry.goal:entry[k][signal]||entry[k].force.map(v=>v[["net","load","up","table"].indexOf(signal)])}));
-  const limit=signal==="deg"?30:signal==="cm"?5:null;
+  const limit=signal==="deg"?30:signal==="cm"?5:signal==="depth"?10:null;
   let values=chart.flatMap(c=>c.values),lo=Math.min(0,...values),hi=Math.max(1,...values,limit||0);
   hi*=1.08;
   const width=Math.max(320,$("graph").clientWidth),height=177,L=48,R=width-19,T=14,B=149;
@@ -253,7 +268,7 @@ $("signal").onchange=()=>{makeChart();paint(cursor)};
 $("case").onchange=e=>openClip(e.target.selectedIndex);
 $("source").onchange=()=>{filterSource();openClip(0)};
 $("prev").onclick=()=>openClip(selection-1);$("next").onclick=()=>openClip(selection+1);
-$("jumps").onclick=e=>{if(e.target.dataset.time){video.pause();if(e.target.dataset.load){$("signal").value="load";makeChart()}seek(Number(e.target.dataset.time))}};
+$("jumps").onclick=e=>{if(e.target.dataset.time){video.pause();if(e.target.dataset.load||e.target.dataset.depth){$("signal").value=e.target.dataset.depth?"depth":"load";makeChart()}seek(Number(e.target.dataset.time))}};
 document.querySelectorAll(".examples button").forEach(b=>{
   const img=new Image();
   img.alt="";img.src="media/"+b.dataset.case+"-detail.jpg";b.prepend(img);

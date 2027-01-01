@@ -6,7 +6,7 @@
 <meta name="description" content="Explore synchronized human-derived training references and MuJoCo repairs with SPIDER and GRASP, measured contact forces, and a second search on the failures.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23142f36'/%3E%3Cpath d='M5 24 Q13 -10 27 24' stroke='%2387f0cf' stroke-width='2' fill='none'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css?v=df06473d734a">
-<script defer src="data.js?v=4cc99adb77a9"></script><script defer src="viewer.js?v=2fb72e76b7a7"></script>
+<script defer src="data.js?v=a3abd05ebba9"></script><script defer src="viewer.js?v=9324d01c188a"></script>
 </head>
 <body>
 <header><nav class="page">
@@ -54,7 +54,7 @@
 <div class="analysis">
 <div class="signalTop"><div><h2>What changes during the grasp?</h2><p id="caption"></p></div>
 <select aria-label="Chart measurement" id="signal">
-<option value="deg">Orientation error · °</option><option value="cm">Center error · cm</option><option value="rise">Object rise · cm</option><option value="load">Sum of contact magnitudes · N</option><option value="net">Net hand force · N</option><option value="up">Vertical hand force · N</option><option value="table">Vertical support force · N</option></select>
+<option value="deg">Orientation error · °</option><option value="cm">Center error · cm</option><option value="depth">Penetration · mm</option><option value="rise">Object rise · cm</option><option value="load">Sum of contact magnitudes · N</option><option value="net">Net hand force · N</option><option value="up">Vertical hand force · N</option><option value="table">Vertical support force · N</option></select>
 </div>
 <div id="chartKey"></div><div id="graph"><svg id="plot" viewBox="0 0 960 168" role="img" aria-label="Time series. Click the chart or use the replay slider to seek."></svg></div>
 <div id="jumps"></div>
@@ -62,7 +62,7 @@
 <details><summary>Reading the recording and contact signals</summary>
 <p>The left view shows the original human motion retargeted to the Sharpa Wave hand. It is a kinematic target. No measured force exists for it. The main comparison doubles duration by inserting one frame between consecutive source frames. All views share one camera, one video clock and the same motion phase. At 1× playback a two-second source takes four seconds. Select 2× to view it at the recorded pace.</p>
 <p>The other views use saved MuJoCo states after replaying motor and wrist commands from one initial state. Each pink arrow starts at a hand–object contact and points along the force on the object. Before projection its length is 12 mm times the square root of force in newtons. A force aligned with the camera projects to a dot. The arrow origin is white. Follow object magnifies the same camera view around each object independently. Turn it off to compare the absolute positions.</p>
-<p><b>Sum</b> adds individual force magnitudes. <b>Net</b> measures the length of their vector sum. Squeezing can give a large sum and a small net. Finger bars group contacts by robot link. The traces sample the last of 12 simulation substeps per 30 Hz frame, so very short impacts may be missed. The force sum as a vector is checked against the simulator’s hand–object sensor. A third-speed recovery, when present, is resampled to the shared phase for viewing only. Its pass criteria use every original simulation frame.</p>
+<p><b>Sum</b> adds individual force magnitudes. <b>Net</b> measures the length of their vector sum. Squeezing can give a large sum and a small net. Finger bars group contacts by robot link. The traces sample the last of 12 simulation substeps per 30 Hz frame, so very short impacts may be missed. The force sum as a vector is checked against the simulator’s hand–object sensor. Penetration uses the deepest simulated surface overlap involving the hand or object at each stored pose. It is a separate geometric test. A third-speed recovery, when present, is resampled to the shared phase for viewing only. Its pass criteria use every original simulation frame.</p>
 <p id="sampleId"></p></details>
 </div>
 </section>
@@ -84,6 +84,14 @@
 <h3>Tracking and smoothness</h3>
 <div class="tableWrap"><table id="perf"></table></div>
 <p id="smoothNote" class="small"></p>
+<div id="commonResults" hidden>
+<h3>Which motions look smoother?</h3>
+<p id="commonText"></p>
+<div class="tableWrap"><table id="common"></table></div>
+<details><summary>Why did a trajectory fail?</summary>
+<p>Counts below use all 17,985 references. One trajectory can violate several limits. The last column counts clips that fail only the minimum excursion test.</p>
+<div class="tableWrap"><table id="violations"></table></div></details>
+</div>
 </section>
 <section class="block" id="recovery">
 <div class="eyebrow">03 &nbsp; / &nbsp; Additional search</div><h2>Can another grasp rescue a failure?</h2>
@@ -103,6 +111,11 @@
 <div class="tableWrap"><table id="localResults" aria-label="Correction of failed SPIDER controls"></table></div>
 <p class="small">Each row uses the same half-speed reference, initial state and simulator as the matched comparison. The correction uses a separate optimization budget. It can trade slightly more position error for a large reduction in rotation error.</p>
 <p id="nearStats" hidden></p>
+<h3>Ease the pinch without dropping the object</h3>
+<p>The matched search missed all 146 clips of a small DexCanvas sphere. Two SPIDER lifts were close enough in position and rotation but crossed the penetration limit at the thumb. Reducing thumb pressure alone failed on both. A brief change to both fingers, accounting for the thumb’s joint limit, rescued one of the two. Peak penetration fell from 11.45 to 9.58 mm with 1.90 cm peak center error and 25.6° peak rotation error.</p>
+<p>At 1.37 s, summed finger contact force fell from 22.86 to 18.70 N while upward support stayed at 0.316 N in both replays. The hand could loosen the pinch and still carry the object.</p>
+<button data-case="rescue-13" data-signal="depth" data-frame="41">Inspect the sphere at 1.37 s ↗</button>
+<p id="reliefStats" hidden></p>
 <p id="unsolvedLinks"></p>
 <div id="extraBySource"></div>
 </section>
@@ -113,6 +126,7 @@
 <div><h3>2. Reproduce the physics</h3><p>Reapply the saved motor targets and wrist weld commands in MuJoCo at 360 Hz. Restore the initial state once. Every recorded position and velocity must agree within 10⁻⁸. We never set the moving object pose during replay.</p></div>
 <div><h3>3. Keep one trajectory</h3><p>Where both pass, use the lower-cost solution. Recompute hand keypoints from realized robot states. Train eight-step mixed-gradient TRPO with 60% planned steps and 40% human-derived steps. Testing retains the original motions and speeds.</p></div>
 </div>
+<p>Replayability applies to the new controls and the simulated states they produced. An accepted motion can use a different hand pose from the retargeted human grasp. Joint and fingertip errors enter the optimization cost, with no hard joint-by-joint cutoff. Our thresholds permit some simulated penetration and do not establish physical feasibility on hardware.</p>
 <h3>Two balanced training sets</h3>
 <p id="banks">The first run uses the union of accepted SPIDER and GRASP references. The second adds one trajectory for each newly recovered clip. It gives priority to alternate feedback rollouts, then whole-clip contact search, then local corrections. The original synthetic training clips remain unchanged.</p>
 <p>Both runs use the same eight-step mixed-gradient TRPO, 128 input points and seeds 17, 39 and 83. The 2,048 simulator slots reserve 1,229 for planned clips, 409 for DexCanvas, 164 for DexYCB, 72 for HOI4D, 82 each for HOT3D and HRDexDB, and 10 for OakInk2. Within a human source, sampling weight grows with the square root of an object’s accepted clip count.</p>
@@ -121,7 +135,7 @@
 <p>We adapted the sampling updates of <a href="https://github.com/facebookresearch/spider/blob/1d607af226dcb5aeb8c1013335732ab513fff125/spider/optimizers/sampling.py">SPIDER</a> and <a href="https://computationalrobotics.seas.harvard.edu/GRASP/">GRASP</a> to a common single-hand CPU MuJoCo environment. These are local implementations. SPIDER updates a Gaussian using the best 10% of sampled costs. GRASP uses tempering, resampling and Metropolis-corrected Langevin moves based on the <a href="https://github.com/ComputationalRobotics/GRASP_code/blob/ebe9925942e66778098a9c2db7db286bf41bbea1/grasp/optim/surrogate.py">upstream quadratic fit</a>.</p>
 <p>Both start from the same slowed reference and open-loop residuals from the original Exp-2 eight-step Soup3 policy, seed 17. They plan 16 control frames, execute eight and repeat. Each window contains five rounds of 64 proposals, plus six rechecks. Controllers use the same three knots, action limits and force guard.</p>
 <p>Write h(x) = √(1 + x²) − 1. In meters and radians the mean step cost includes 3h(center / 0.02), 1.3h(rotation / 0.25), 0.30h(wrist position / 0.04), 0.15h(wrist angle / 0.45), 0.35h(tips / 0.03), and 0.12h(joints / 0.4). Residual changes and magnitude receive squared penalties of 12 and 0.25. The squared excess depth above 5 mm, normalized by 5 mm, has weight 0.35. Squared excess force relative to the guard has weight 0.02.</p>
-<p>The same rollout guard rejects divergent candidates. A filtered trajectory that crosses the simulator cutoff is ineligible. All remaining candidates still undergo the same checks. Both methods re-simulate the averages of their best 50 and eight proposals. A final pass tests the raw controls and three smoothed versions. Among passing solutions within 5% of the best passing cost we favor lower realized accelerations. We only smooth commands. All displayed states come from physics or the original target.</p>
+<p>The same rollout guard rejects divergent candidates. Five smoothed candidates across four clips crossed the cutoff. Each clip retained the remaining candidates for selection. Both methods re-simulate the averages of their best 50 and eight proposals. A final pass tests the raw controls and three smoothed versions. Among passing solutions within 5% of the best passing cost we favor lower realized accelerations. We only smooth commands. All displayed states come from physics or the original target.</p>
 </details>
 <details><summary>Data, attribution and licenses</summary><div id="credits">
 <p>Human references were retargeted to Sharpa Wave and rendered here for research. We used the <a href="https://huggingface.co/datasets/Dex-GEM/DexCanvas">DexCanvas release</a> under <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a> and <a href="https://dex-ycb.github.io/">DexYCB</a> under <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a>. DexCanvas includes a small number of fallback references from Dexify. DexYCB uses one target and one hand per trial, without the other scene objects.</p>
