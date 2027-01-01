@@ -20,6 +20,13 @@
       "description": "A simulated hand learns to manipulate unfamiliar objects. Compare successes and failures on planned grasps and human motions, then explore how the training recipe and data affect tracking.",
       "data": [
         {
+          "id": "2027-01-01-training-repair",
+          "label": "Exp-2 · Repairing human motion",
+          "date": "2027-01-01",
+          "summary": "Compare human-derived training references with SPIDER and GRASP in MuJoCo. Inspect contact forces and see how a second search addresses missed grasps.",
+          "path": "generaldextrack/2027-01-01-training-repair/"
+        },
+        {
           "id": "2026-12-31-tracking-theory",
           "label": "Theory · Learning to track through contact",
           "date": "2026-12-31",
